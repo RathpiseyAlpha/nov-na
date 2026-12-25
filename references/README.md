@@ -25,9 +25,11 @@ The ignored folder under design/reference contains the candidate cache, original
 
 ## Building F findings
 
-The [Fedora conference archive](https://fedoraproject.org/wiki/FUDCon:Bid_for_PhnomPenh_2015) includes two useful ground views. [ITC_PP4](https://fedoraproject.org/w/uploads/d/d2/ITC_PP4.jpg) shows two upper walkways along the south wing above the ground floor. The current geometry has one. Look at the open stair, horizontal vents, handrails and setback of the ground-floor glazing. [ITC_PP6](https://fedoraproject.org/w/uploads/1/15/ITC_PP6.jpg) shows four window rows above the open base on the angled tower wall. Check the storey count and height of the open base independently before changing the roof height.
+The [Fedora conference archive](https://fedoraproject.org/wiki/FUDCon:Bid_for_PhnomPenh_2015) includes two useful ground views. [ITC_PP4](https://fedoraproject.org/w/uploads/d/d2/ITC_PP4.jpg) shows two upper walkways along the south wing above the ground floor. The original model had one. The revised model has two. Look at the open stair, horizontal vents, handrails and setback of the ground-floor glazing. [ITC_PP6](https://fedoraproject.org/w/uploads/1/15/ITC_PP6.jpg) shows four window rows above the open base on the angled tower wall. The revision models all four rows and the open base. The height still needs a measured cross-check.
 
 The [2011 west view](https://cheapiseth.wordpress.com/category/itc-gci-24/) and the conference photos show green glazing. [ITC's gallery](https://itc.edu.kh/campuses/) includes an elevated view with pale panels and narrow windows. That view is excluded from the ground set. Retain the existing finish pending recent ground photos. Archive dates do not establish capture dates.
+
+For the before and after gallery and dimensioned elevations, see [the Blender instructions](../building-f/README.md#reproduce-the-comparison).
 
 ## Check accuracy before baking
 

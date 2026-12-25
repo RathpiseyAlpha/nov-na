@@ -65,11 +65,33 @@ def comparison(photo):
       <div>
         <h2>Building F</h2><h3>South courtyard</h3>
         <p>Drag across the image or use the arrow keys. The balcony corner guides the camera match. The fit is approximate.</p>
-        <p>Count the walkways on the right. The photo shows two above ground. The model shows one. Look left for the stair opening and the horizontal vents.</p>
+        <p>Compare the two upper walkways on the right, then look left for the stair opening, low steps and horizontal vents.</p>
         <a href="{escape(photo['file'])}">Full photo</a> &nbsp; <a href="courtyard.png">Clay render</a>
         <p><a href="{escape(photo['page'])}">{escape(photo['source'])}</a></p>
       </div>
     </section>"""
+
+
+def comparisons(photos):
+    views = ['courtyard', 'front', 'wing', 'overview', 'dusk', 'scale']
+    for version in ('before', 'after'):
+        if not all((OUT / version / (v+'-cycles.png')).exists() for v in views):
+            return False
+    html = (HERE / 'building-f.html').read_text(encoding='utf-8')
+    if all((OUT/'after'/(name+'-cycles.png')).exists() for name in ('elevation', 'detail')):
+        (OUT/'height.html').write_bytes((HERE/'height.html').read_bytes())
+        html = html.replace('<!--height-->', '<a href="height.html">Check heights against a 1.70 m person</a>')
+    for key in ('courtyard', 'wing', 'west'):
+        photo = next((p for p in photos if p.get('camera') == key), None)
+        link = ''
+        if photo:
+            link = (f'<a href="{escape(photo["file"])}">{escape(photo["view"])}</a>'
+                    f' · <a href="{escape(photo["page"])}">Source</a>')
+            if key == 'courtyard':
+                html = html.replace('<!--reference-->', f'<button data-view="reference" data-photo="{escape(photo["file"])}" aria-pressed="false">Photo match</button>')
+        html = html.replace('<!--'+key+'-->', link)
+    (OUT / 'building-f.html').write_text(html, encoding='utf-8')
+    return True
 
 
 def build():
@@ -104,6 +126,8 @@ def build():
          (grid(pending) if pending else '<p>All candidates reviewed.</p>'))
     page = '<h1>ITC from the ground</h1>'
     pair = next((p for p in accepted if p.get('camera') == 'courtyard'), None)
+    if comparisons(accepted):
+        page += '<p><a href="building-f.html">Compare Building F before and after</a></p>'
     if pair and (OUT / 'courtyard.png').exists():
         page += comparison(pair)
     page += f'<h2>{len(accepted)} ground photos</h2><p>Open a photo at its original size. Dates beside dimensions come from camera metadata. Source dates can differ. Building labels are visual identifications.</p>'

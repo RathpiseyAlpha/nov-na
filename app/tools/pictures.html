@@ -21,7 +21,7 @@ window.shoot = async ({ w, h, pad, light, from, to, view, line }) => {
   const v = typeof view === 'string' ? model.views[view]() : { target: new THREE.Vector3(view[0], 0, -view[1]), d: view[2], az: view[3], tilt: view[4] };
   model.fly(v, 0); await new Promise((r) => setTimeout(r, 500));
   const P = (q, z = .6) => { const s = model.project(q[0], q[1], z); return [+(s.x / w * 100).toFixed(2), +(s.y / h * 100).toFixed(2)]; };
-  return { view: [v.target.x, -v.target.z, v.d, v.az, v.tilt].map((x) => +x.toFixed(3)), route: p3 ? p3.map((q) => P(q)) : null, world: p3 ? p3.map((q) => q.map((x) => +x.toFixed(1))) : null, metres: route && route.metres, top: g && g.building ? P(g.building.letterAt || g.building.p[0], (g.building.id === 'F' ? 16 : g.building.height || 10) + 2) : null };
+  return { view: [v.target.x, -v.target.z, v.d, v.az, v.tilt].map((x) => +x.toFixed(3)), route: p3 ? p3.map((q) => P(q)) : null, world: p3 ? p3.map((q) => q.map((x) => +x.toFixed(1))) : null, metres: route && route.metres, top: g && g.building ? P(g.building.letterAt || g.building.p[0], (g.building.id === 'F' ? 20 : g.building.height || 10) + 2) : null };
 };
 window.model = model; window.F = F; document.documentElement.dataset.ready = '1';
 </script>

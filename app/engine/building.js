@@ -37,8 +37,9 @@ export async function addBuilding(model, id, base, { small = false, light: first
   for (const node of [...glb.scene.children]) {
     const k = node.name, g = node.geometry; let m;
     if (k === 'small') { g.setAttribute('color', g.attributes._day); m = patch(new THREE.MeshBasicMaterial({ vertexColors: true }), 'lit'); }
+    else if (k === 'people') { m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .82 }); node.position.y += .05; }
     else if (k === 'steel') m = new THREE.MeshStandardMaterial({ color: '#d5dadc', metalness: .92, roughness: .3, envMap: env[first], envMapIntensity: 1.15 });
-    else if (k.startsWith('glass')) { m = patch(new THREE.MeshStandardMaterial({ color: k === 'glass-roof' ? '#6d8c86' : '#33434a', vertexColors: true, metalness: 0, roughness: .07, envMap: env[first], envMapIntensity: k === 'glass-roof' ? 1.1 : 1.5, side: THREE.DoubleSide }), 'glass'); m.onBeforeCompile = ((f) => (s) => { f(s); s.fragmentShader = s.fragmentShader.replace(/diffuseColor\.rgb=mix\([^;]*;/, ''); })(m.onBeforeCompile); }
+    else if (k.startsWith('glass')) { m = patch(new THREE.MeshStandardMaterial({ color: k === 'glass-roof' ? '#6d8c86' : '#26413f', vertexColors: true, metalness: 0, roughness: .07, envMap: env[first], envMapIntensity: k === 'glass-roof' ? 1.1 : 1.5, side: THREE.DoubleSide }), 'glass'); m.onBeforeCompile = ((f) => (s) => { f(s); s.fragmentShader = s.fragmentShader.replace(/diffuseColor\.rgb=mix\([^;]*;/, ''); })(m.onBeforeCompile); }
     else { m = patch(new THREE.MeshBasicMaterial({ vertexColors: true, lightMap: walls, lightMapIntensity: Math.PI * SCALE[first] }), 'wall'); if (maps[k]) { m.map = maps[k]; m.map.repeat.setScalar(node.userData.repeat || 1); } }
     m.name = k; M[k] = m; node.material = m; node.castShadow = !k.startsWith('glass'); node.receiveShadow = false; parts[k] = node; group.add(node);
     info.triangles += (g.index ? g.index.count : g.attributes.position.count) / 3; info.calls++;
@@ -58,7 +59,7 @@ export async function addBuilding(model, id, base, { small = false, light: first
   const yOld = letter ? letter.position.y : 0; let on = true, light = first;
   const redraw = () => { renderer.shadowMap.needsUpdate = true; model.draw(); };
   function show(v) { on = v; group.visible = v; old.group.traverse((o) => o.layers.set(v ? 1 : 0));       // still found by a tap, no longer drawn
-    if (letter) letter.position.y = v ? 15.86 : yOld; redraw(); }
+    if (letter) letter.position.y = v ? 20.16 : yOld; redraw(); }
   async function setLight(name) {
     light = name;
     if (!pics[name]) { const p = await Promise.all([picture(`${base}light-${name}${tag}.webp`, true), picture(`${base}ground-${name}.webp`, true)]); p.forEach((t) => { t.channel = 1; }); pics[name] = p; env[name] = sky(renderer, name !== 'day'); if (light !== name) return; }
