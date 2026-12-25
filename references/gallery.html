@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ITC ground photos · NovNa</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:1220px;padding:0 4% 40px;color:#163652;background:white;font:17px/1.45 "Segoe UI",sans-serif}
+header,footer{padding:18px 0;color:#134ea3} header{border-bottom:2px solid #134ea3}
+header b{font-size:22px;margin-right:12px;letter-spacing:-1px}
+h1,h2,h3{line-height:1.1;letter-spacing:-.035em}
+h1{font-size:clamp(31px,4vw,55px);margin:28px 0}
+h2{font-size:32px;margin:42px 0 12px}
+h3{font-size:23px;margin:30px 0 16px}
+p{max-width:68ch} a{color:#134ea3;text-underline-offset:3px}
+img{display:block;width:100%}
+.comparison{display:grid;grid-template-columns:2.2fr 1fr;align-items:center;gap:4%;background:#eef3f7;padding-right:3%;font-size:16px}
+.comparison h2{margin:0}.comparison h3{margin:8px 0}
+.split{position:relative;--mark:#ffcf42}
+.photo,.divider,.split input,.split span{position:absolute;top:0;left:0}
+.photo{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+.divider{left:var(--cut);width:3px;height:100%;background:var(--mark);transform:translateX(-50%)}
+.divider:after{content:'↔';position:absolute;top:50%;transform:translate(-47%,-50%);background:var(--mark);color:#163652;font:bold 24px/40px sans-serif;width:40px;text-align:center;border-radius:50%}
+.split input{width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+.split:focus-within{outline:4px solid #134ea3;outline-offset:4px}
+.split span{top:12px;left:12px;background:#163652;color:white;padding:4px 10px;font-weight:600}
+.split span+span{left:auto;right:12px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:26px 20px;margin:20px 0 34px}
+figure{margin:0;min-width:0}.grid img{background:#eef3f7;aspect-ratio:4/3;object-fit:contain;margin-bottom:10px}
+figcaption{font-size:15px}strong,small,code,.render{display:block}strong{font-size:18px;margin-bottom:4px}
+small{color:#486580;margin:8px 0 4px;font-size:14px} code{overflow-wrap:anywhere}
+footer{border-top:1px solid #bacedc}
+@media(max-width:900px){.comparison{display:block;padding:0}.comparison>div+div{padding:24px}.grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.grid{grid-template-columns:1fr}.comparison>div+div{padding:16px}header{font-size:14px}}
+</style>
+<header><b>NovNa</b> Phnom Penh campus</header>
+<main><!--content--></main>
+</html>

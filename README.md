@@ -22,6 +22,7 @@ Then open http://127.0.0.1:8795
 | `app/` | The site: front page, 3D map, one folder per place. Start with [app/README.md](app/README.md), which also says how to add a place |
 | `town/` | The example town on the front page, made in Blender |
 | `building-f/` | ITC's Building F, the first building modelled in detail in Blender |
+| [`references/`](references/README.md) | Collect and review ground photos locally and compare Building F with Blender |
 | `design/` | The first design sample, kept as a record. Its rooms in Building H are invented |
 
 The Blender scripts expect Blender 4.5 in `tools/blender/`, which is not in this repository.

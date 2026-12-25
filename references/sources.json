@@ -1,0 +1,65 @@
+[
+  {
+    "name": "Piseth Chea · Building F · post dated 17 May 2011",
+    "page": "https://cheapiseth.wordpress.com/category/itc-gci-24/",
+    "selector": ".post-437 .entry img[data-orig-file]",
+    "attr": "data-orig-file"
+  },
+  {
+    "name": "ITC · Phnom Penh campus gallery",
+    "page": "https://itc.edu.kh/campuses/",
+    "selector": "img[title^='pp'][data-src]",
+    "attr": "data-src",
+    "mirror": "itc2027.itc.edu.kh"
+  },
+  {
+    "name": "CamTESOL · 2020 venue",
+    "page": "https://camtesol.org/Camtesol/2020%20Conference/Conference%20Venue",
+    "selector": "img[src*='ITC ']"
+  },
+  {
+    "name": "Wikimedia Commons · ITC from the front view",
+    "page": "https://commons.wikimedia.org/wiki/File:ITC_from_the_front_view.jpg",
+    "selector": ".fullImageLink a:first-child",
+    "attr": "href",
+    "host": "upload.wikimedia.org"
+  },
+  {
+    "name": "Wikimedia Commons · Institut de Technologie du Cambodg",
+    "page": "https://commons.wikimedia.org/wiki/File:Institut_de_Technologie_du_Cambodg.jpg",
+    "selector": ".fullImageLink a:first-child",
+    "attr": "href",
+    "host": "upload.wikimedia.org"
+  },
+  {
+    "name": "Wikimedia Commons · Institut de technologie du Cambodge",
+    "page": "https://commons.wikimedia.org/wiki/File:Institut_de_technologie_du_Cambodge.jpg",
+    "selector": ".fullImageLink a:first-child",
+    "attr": "href",
+    "host": "upload.wikimedia.org"
+  },
+  {
+    "name": "Wikimedia Commons · Phnom Penh Institute of Technology",
+    "page": "https://commons.wikimedia.org/wiki/File:Phnom_Penh_Institute_of_Technology.jpg",
+    "selector": ".fullImageLink a:first-child",
+    "attr": "href",
+    "host": "upload.wikimedia.org"
+  },
+  {
+    "name": "JST CRDS · Cambodia report · 2016",
+    "page": "https://www.jst.go.jp/crds/report/KH20161130.html",
+    "selector": "img[src$='image_kh_03.png']"
+  },
+  {
+    "name": "Visal Diary · campus comparison · June 2012",
+    "page": "https://visaldiary.wordpress.com/2012/06/08/itsaks-vs-itc/",
+    "selector": "img[data-orig-file*='/2012/06/itc-']",
+    "attr": "data-orig-file"
+  },
+  {
+    "name": "Fedora Project · Phnom Penh 2015 conference bid",
+    "page": "https://fedoraproject.org/wiki/FUDCon:Bid_for_PhnomPenh_2015",
+    "selector": "img[src*='/ITC_PP']",
+    "wiki_original": true
+  }
+]
