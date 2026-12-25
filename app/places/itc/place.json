@@ -5,6 +5,7 @@
     "en": "Institute of Technology of Cambodia",
     "km": "វិទ្យាស្ថានបច្ចេកវិទ្យាកម្ពុជា"
   },
+  "also": "សាលាតិចណូ Techno",
   "city": {
     "en": "Phnom Penh, Cambodia",
     "km": "ភ្នំពេញ កម្ពុជា"
@@ -13,9 +14,42 @@
   "models": [
     {
       "building": "F",
-      "path": "f/"
+      "path": "f/",
+      "file": "building-f.glb",
+      "letter": 20.16,
+      "height": 20
+    },
+    {
+      "building": "G",
+      "path": "g/",
+      "letter": 18.8,
+      "height": 18.6,
+      "glass": "#42504f"
+    },
+    {
+      "building": "A",
+      "path": "a/",
+      "letter": 16.8,
+      "height": 16.7,
+      "glass": "#4a5a5c"
+    },
+    {
+      "building": "I",
+      "path": "i/",
+      "letter": 24.5,
+      "height": 24.1,
+      "glass": "#4a6070"
     }
   ],
+  "ground": {
+    "path": "ground/",
+    "box": [
+      -166,
+      -28,
+      170,
+      98
+    ]
+  },
   "credit": {
     "en": "Outlines, paths and streets: © OpenStreetMap contributors. Trees, roofs and parking measured from Esri World Imagery, picture of 4 April 2026.",
     "km": "រាងអគារ ផ្លូវដើរ និងផ្លូវថ្នល់៖ © OpenStreetMap contributors។ ដើមឈើ ដំបូល និងចំណត វាស់ពី Esri World Imagery រូបភាពថ្ងៃទី ៤ មេសា ២០២៦។"

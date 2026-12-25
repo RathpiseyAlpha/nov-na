@@ -39,6 +39,7 @@ export function makePaths(data) {
     each([a, b], (x, y) => { if (toSegment(x, y, a, b) < (r.k === 'road' ? 2.2 : 1.2) && inside(x, y, data.campus)) cost[at(x, y)] = 1; }, 3);
   }
   for (const b of data.buildings) if (b.style !== 'bridge') [b.p, b.p2].filter(Boolean).forEach((p) => fill(p, CLOSED));
+  for (const o of data.open || []) fill(o.p, 1.2);      // open ground floors (with the id of the building) and paved lanes
 
   const nearestFree = (x, y) => {
     let best = null, bd = 1e9;
@@ -133,10 +134,12 @@ export function makePaths(data) {
         let d = ((b - a) * 180) / Math.PI; d = ((d + 540) % 360) - 180;
         turn = d > 28 ? 'left' : d < -28 ? 'right' : 'straight';
       }
+      const under = m > 6 && (data.open || []).find((o) => o.id && o.id !== (dest.building && dest.building.id) && [.1, .2, .3, .4, .5, .6, .7, .8, .9].filter((k) => inside(c[i - 1][0] + (c[i][0] - c[i - 1][0]) * k, c[i - 1][1] + (c[i][1] - c[i - 1][1]) * k, o.p)).length > 1);
+      const through = under ? data.buildings.find((b) => b.id === under.id) : null;
       const last = out[out.length - 1];
-      if (last && turn === 'straight') { last.m += m; last.to = c[i]; continue; }
+      if (last && turn === 'straight') { last.m += m; last.to = c[i]; last.through = last.through || through; continue; }
       const near = data.buildings.filter((b) => b.name && b !== dest.building).map((b) => [toPolygon(...c[i - 1], b.p), b]).sort((a, b) => a[0] - b[0])[0];
-      out.push({ turn, m, from: c[i - 1], to: c[i], near: i > 1 && near[0] < 26 ? near[1] : null });
+      out.push({ turn, m, from: c[i - 1], to: c[i], near: i > 1 && near[0] < 26 ? near[1] : null, through });
     }
     return out;
   }

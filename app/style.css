@@ -62,7 +62,7 @@ svg.i { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor;
 .chips button { display: flex; align-items: center; gap: 6px; height: 44px; padding-inline: 12px; border-radius: 22px; border: 1px solid var(--line); background: var(--card); font-size: 14px; font-weight: 500; cursor: pointer; }
 .chips button svg { width: 17px; height: 17px; }
 .chips button[aria-pressed=true] { background: var(--ink); color: var(--page); border-color: var(--ink); }
-.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 6px; }
+.tiles { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 6px; }
 .tiles button { height: 48px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); font-size: 18px; font-weight: 700; cursor: pointer; }
 .tiles.rooms { grid-template-columns: repeat(4, 1fr); } .tiles.rooms button { font-size: 14px; font-weight: 600; height: 44px; }
 .rows { display: grid; gap: 2px; list-style: none; }

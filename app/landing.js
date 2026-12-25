@@ -48,13 +48,14 @@ const setLang = (l) => { lang = l; keep.set(l); draw(); search(); };
 const repaint = () => document.querySelectorAll('[data-pic]').forEach((e) => { const [id, n] = e.dataset.pic.split('/'), s = id ? pic({ id }, n) : `pictures/${n}-${light()}.webp`; if (!e.src.endsWith(s)) e.src = s; });
 
 const sort = (k) => [W.en, W.km].map((x) => `${x.kind[k] || x.kind.other} ${x.kinds[k] || x.kinds.other}`).join(' ').toLowerCase();   // the words for a kind of place
+const names = (p) => `${p.name.en} ${p.name.km} ${p.short || ''} ${p.also || ''}`.toLowerCase();   // also: other names people use for it
 // ---- search over every place and everything in it
 function search() {
   const q = $('find-any').value.trim().toLowerCase(), words = q.split(/\s+/); $('wipe').hidden = !q; at = -1; hits = [];
   if (q) for (const p of places) {
-    const own = `${p.name.en} ${p.name.km} ${p.short || ''}`.toLowerCase(), town = `${p.city.en} ${p.city.km}`.toLowerCase();
+    const own = names(p), town = `${p.city.en} ${p.city.km}`.toLowerCase();
     const near1 = (text) => words.every((x) => has(text, x));
-    if (near1(`${own} ${town} ${sort(p.kind)}`)) hits.push({ p, score: 50 + (p.short || '').toLowerCase().startsWith(q) * 40 });
+    if (near1(`${own} ${town} ${sort(p.kind)}`)) hits.push({ p, score: 50 + (p.short || '').toLowerCase().startsWith(q) * 40 + ((p.short || '').toLowerCase() === q) * 60 });
     for (const f of p.find) {
       const name = `${f.en} ${f.km || ''}`.toLowerCase(), about = `${name} ${f.sub || ''} ${EXTRA[f.kind] || ''} ${W.km.things[f.kind] || ''}`.toLowerCase();
       if (!words.some((x) => has(about, x)) || !near1(`${about} ${own}`)) continue;
@@ -62,7 +63,7 @@ function search() {
     }
   }
   hits.sort((a, b) => b.score - a.score);
-  if (places.length > 1) { const seen = {}, own = (p) => words.some((x) => has(`${p.name.en} ${p.name.km} ${p.short || ''}`.toLowerCase(), x)); hits = hits.filter((h) => !h.f || own(h.p) || (seen[h.p.id] = (seen[h.p.id] || 0) + 1) < 3); }   // “toilets” shows two from each place, not six from one
+  if (places.length > 1) { const seen = {}, own = (p) => words.some((x) => has(names(p), x)); hits = hits.filter((h) => !h.f || own(h.p) || (seen[h.p.id] = (seen[h.p.id] || 0) + 1) < 3); }   // “toilets” shows two from each place, not six from one
   hits = hits.slice(0, innerHeight < 760 ? 5 : 6);
   $('found').innerHTML = hits.map((h, i) => `<li role="option" id="hit-${i}" aria-selected="false" data-i="${i}"><i style="--k:var(${h.f ? COLOR[h.f.kind] || '--deep' : '--deep'})">${h.f && h.f.kind === 'building' ? esc(h.f.letter) : icon(h.f ? h.f.kind : 'building')}</i><span><b>${esc(h.f ? named(h.f) : say(h.p.name))}</b><small>${esc(h.f ? h.p.short || say(h.p.name) : say(h.p.city))}${h.f && h.f.sub && lang === 'en' ? `: ${esc(h.f.sub)}` : ''}</small></span></li>`).join('');
   $('found').hidden = !hits.length; $('nothing').hidden = !q || !!hits.length; $('nothing').innerHTML = q && !hits.length ? `<b>${esc(Object.keys(w.kinds).some((k) => q.length > 2 && sort(k).split(' ').some((x) => x.startsWith(q))) ? w.notyet : w.none($('find-any').value.trim()))}</b>${esc(w.tip)}` : '';

@@ -10,4 +10,6 @@ const I = {
 };
 export const icon = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
 // Does this text contain the word? One Latin letter or digit has to stand alone, so “building l” does not find every building.
-export const has = (text, word) => (/^[a-z0-9]$/.test(word) ? text.split(/[^a-z0-9]+/).includes(word) : text.includes(word));
+// Khmer: the letters under ត and ដ look the same and people type either; invisible spaces between words are ignored
+const plain = (s) => s.replace(/\u17d2\u178a/g, '\u17d2\u178f').replace(/[\u200b-\u200d]/g, '');
+export const has = (text, word) => (/^[a-z0-9]$/.test(word) ? text.split(/[^a-z0-9]+/).includes(word) : plain(text).includes(plain(word)));

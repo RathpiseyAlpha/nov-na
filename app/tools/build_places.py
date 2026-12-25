@@ -15,6 +15,12 @@ for d in sorted(os.listdir(P)):
     assert r['credit']['en'] and r['credit']['km'], f'{d}: the map sources are missing'
     ids = [f['id'].lower() for f in find]; assert len(set(ids)) == len(ids), f'{d}: two things share an id'
     assert all(x.lower() in ids for x in [r['start']]), f'{d}: start names something that is not on the map'
+    for m in r.get('models', []):                                      # finished buildings: every file the map will ask for
+        need = [m['path'] + m.get('file', 'building.glb')] + [f"{m['path']}light-{l}{t}.webp" for l in ('day', 'evening') for t in ('', '-small')]
+        assert m['building'].lower() in ids, f"{d}: there is a model for {m['building']}, which is not on the map"
+        for n in need: assert os.path.exists(os.path.join(P, d, n)), f'{d}: {n} is missing'
+    if 'ground' in r:
+        for n in [f'ground-{l}{t}.webp' for l in ('day', 'evening') for t in ('', '-small')]: assert os.path.exists(os.path.join(P, d, r['ground']['path'], n)), f'{d}: {n} is missing'
     for n in ('hero-wide', 'hero-tall', 'card'):
         for l in ('day', 'evening'): assert os.path.exists(os.path.join(P, d, 'pictures', f'{n}-{l}.webp')), f'{d}: the picture {n}-{l}.webp is missing'
     out.append(dict(id=d, **r, find=[{k: v for k, v in f.items() if v} for f in find], hero=load(d, 'pictures', 'hero.json'))); print(d, len(find), 'things to find')

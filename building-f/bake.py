@@ -97,6 +97,9 @@ def make(size):
     o = add('matte', V, F, B, mats, [MATTE.index(f['m']) for f in fs], 32); m = o.data
     m.uv_layers.new(name='Surface').data.foreach_set('uv', np.array(U0).ravel()); m.uv_layers.new(name='Light').data.foreach_set('uv', np.array(U1).ravel())
     m.color_attributes.new('Col', 'FLOAT_COLOR', 'CORNER').data.foreach_set('color', np.array(CO).ravel())
+    # The upper stair risers abut the plinth. Drop coincident internal faces
+    # after UV assignment to preserve the packed layout of all visible surfaces.
+    m.validate()
     # ---- small parts keep their light in the corners
     ss = [f for f in so.faces if f['m'] == 'small']; V, F, CO = [], [], []
     for f in ss: F.append(list(range(len(V), len(V) + len(f['p'])))); V += f['p']; CO += [(*c, 1) for c in f['c']]
@@ -120,7 +123,7 @@ def make(size):
             if g['lit'] != lit: continue
             q = g.get('quad') or [(*g['a'], g['z0']), (*g['b'], g['z0']), (*g['b'], g['z1']), (*g['a'], g['z1'])]
             F.append(list(range(len(V), len(V) + 4))); V += q; s = .55 + .9 * rng.random(); CO += [(s, s, s, 1)] * 4
-        k = material(name, (.035, .045, .05), rough=.08); k.node_tree.nodes['Principled BSDF'].inputs['Emission Color'].default_value = (*lin('#ffcf8f'), 1); k.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = 0
+        k = material(name, (.019, .054, .05), rough=.105, attr=None); k.node_tree.nodes['Principled BSDF'].inputs['Emission Color'].default_value = (*lin('#ffcf8f'), 1); k.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = 0
         o = add(name, V, F, B, [k]); o.data.color_attributes.new('Col', 'FLOAT_COLOR', 'CORNER').data.foreach_set('color', np.array(CO).ravel())
     # ---- the ground patch, and what stands around: ground, conference hall, canteen, trees
     x0, y0, x1, y1 = GROUND; nx, ny = 31, 59
@@ -163,18 +166,43 @@ def make(size):
     def lamp(x, y, z, power, r=.12, c='#ffd3a0'):
         l = bpy.data.lights.new('lamp', 'POINT'); l.energy = power; l.shadow_soft_size = r; l.color = lin(c); o = bpy.data.objects.new('lamp', l); o.location = (x, y, z); lamps.objects.link(o)
     M = model
-    for k in range(3):
+    for k in range(4):
         z = (k + 1) * M.FL - .6
         for x in np.arange(M.W_N + 2.5, M.W_ST, 5): lamp(x, M.N0 + 1.1, z, 26)
         for y in np.arange(M.CY + 20.5, M.N0, 5.2): lamp(M.W_ST + 1.1, y, z, 26)
         for y in np.arange(9., M.CY - 18, 5.2): lamp(M.W_ST + 1.1, y, z, 26)
-        if k < 2:
+        if k < 3:
             for x in np.arange(M.W_S + 2.5, M.W_ST + 1, 5): lamp(x, M.S1 - 1.1, z, 26)
     for a in (-20, -7, 7, 20): lamp(M.BX - (M.BAY - 1.3) * math.cos(math.radians(a)), M.CY + (M.BAY - 1.3) * math.sin(math.radians(a)), M.FL - .7, 55)
     for i in range(10): t = math.radians(18 + 36 * i); lamp(M.CX + 7 * math.cos(t), M.CY + 7 * math.sin(t), M.TOP + .45, 9, .15)
     for x, y in ((112.5, 60), (112.5, 36), (112.5, 12), (128, 24), (128, 50), (162.5, 36), (157, 8), (157, 64)): lamp(x, y, 4.6, 80, .25)
     tri = lambda n: sum(len(p.vertices) - 2 for p in bpy.data.objects[n].data.polygons)
     print('OUT triangles', {n: tri(n) for n in ('matte', 'small', 'steel', 'glass', 'glass-lit', 'glass-roof')})
+    # Open with a renderable courtyard view. The proxy context still casts shadows.
+    from mathutils import Vector
+    camera = bpy.data.objects.new('Courtyard', bpy.data.cameras.new('Courtyard'))
+    sc.collection.objects.link(camera)
+    camera.location = (110, 43, 2)
+    camera.rotation_euler = (Vector((135,32,8)) - camera.location).to_track_quat('-Z','Y').to_euler()
+    camera.data.lens = 24
+    camera.data.clip_end = 2000
+    sc.camera = camera
+    sc.render.resolution_x, sc.render.resolution_y = 1600, 1000
+    for screen in bpy.data.screens:
+        for area in screen.areas:
+            if area.type == 'VIEW_3D':
+                space = area.spaces.active
+                space.region_3d.view_location = (137,36,8)
+                space.region_3d.view_distance = 68
+                space.region_3d.view_rotation = Vector((1,-.48,-.42)).to_track_quat('-Z','Y')
+                space.overlay.show_overlays = False
+                space.shading.color_type = 'MATERIAL'
+                space.shading.show_cavity = True
+    from people import add_people
+    add_people()
+    setup('day', 64)
+    sc.cycles.use_denoising = True
+    bpy.ops.file.pack_all()
     sc['light size'] = size; bpy.ops.wm.save_as_mainfile(filepath=os.path.join(WORK, 'building-f.blend'), compress=True)
 
 
@@ -194,6 +222,9 @@ def setup(name, samples):
 
 def light(name, samples):
     sc = setup(name, samples); size = sc['light size']; t0 = time.time()
+    # Figures use live light. Keep them out of the permanent wall and pavement lighting.
+    if 'people' in bpy.data.objects:
+        bpy.data.objects['people'].hide_render = True
     def target(img, mats):
         for k in mats:
             t = k.node_tree; i = t.nodes.get('bake') or t.nodes.new('ShaderNodeTexImage'); i.name = 'bake'; i.image = img; t.nodes.active = i

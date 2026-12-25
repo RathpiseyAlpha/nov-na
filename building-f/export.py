@@ -65,6 +65,12 @@ for n in ('day', 'evening'):
 write('small', T, P, at, 'small')
 ctype[5120] = np.int8
 m = O['steel'].data; P, T, _ = corners(m); write('steel', T, P, dict(NORMAL=(normals(m), 5120, 'VEC3', True)), 'steel')
+if 'people' in O:
+    m = O['people'].data
+    P, T, _ = corners(m)
+    colors = four(np.round(np.clip(col(m, 'Col'), 0, 1) * 255))
+    write('people', T, P, dict(NORMAL=(normals(m), 5120, 'VEC3', True),
+                               COLOR_0=(colors, UB, 'VEC4', True)), 'people')
 for n in ('glass', 'glass-lit', 'glass-roof'):
     m = O[n].data; P, T, _ = corners(m); write(n, T, P, dict(NORMAL=(normals(m), 5120, 'VEC3', True), COLOR_0=(bytes_(col(m, 'Col') / 2), UB, 'VEC4', True)), n)
 while len(bin_) % 4: bin_ += b'\0'

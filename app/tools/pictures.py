@@ -13,7 +13,7 @@ SHOTS = {                                              # name: (what to show, sc
     'card': (dict(w=1200, h=800, view=[-8, 0, 610, -.36, .84]), 1, True),
 }
 want = sys.argv[1:] or list(SHOTS)
-p = Page('about:blank', 1600, 900); p.call('Emulation.setFocusEmulationEnabled', enabled=True); time.sleep(.6); p.goto('http://127.0.0.1:8795/tools/pictures.html', .5)
+p = Page('about:blank', 1600, 900); p.call('Emulation.setFocusEmulationEnabled', enabled=True); time.sleep(.6); p.goto('http://127.0.0.1:%s/tools/pictures.html' % os.environ.get('PORT', '8795'), .5)
 for _ in range(100):
     if p.js("return document.documentElement.dataset.ready"): break
     time.sleep(.3)

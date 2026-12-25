@@ -160,8 +160,8 @@ function makeBuilding(b) {
     const s = m.solid;
     if (b.id === 'A') {
       s.ring(p, inset(p, .35), top - .02, top + .5, C.trim);
-      for (const r of [[-151.2, -4.6, -112, 8.6], [-112, -4.6, -70, 8.8], [-70, -4.5, -28, 9.2], [-27.6, -4, 5, 11.9], [5.2, -3.8, 42, 12.3]]) gable(s, r, top + .35, 1.7, roofColor, { over: -.1 });
-      letterAt = [-49, 2.3, top + 2.3]; top += 2;
+      for (const r of [[-145.6, -6.1, -112, 6.2], [-112, -6.1, -70, 6.2], [-70, -6.1, -26, 6.2], [-26, -9.1, 9.7, 8.6], [9.9, -9.1, 45.6, 9.4]]) gable(s, r, top + .35, 1.7, roofColor, { over: -.1 });
+      letterAt = [-81.4, 0, top + 2.3]; top += 2;
     } else if (b.style === 'barrel') {
       barrel(s, bb, top, b.id === 'J' ? 3.2 : 3, roofColor);
       if (b.p2) {
@@ -173,10 +173,10 @@ function makeBuilding(b) {
     } else {
       deck(s, p, top, roofColor);
       if (b.id === 'I') {
-        for (const [x0, x1] of [[-57.2, -51], [-4, 6], [55, 61.6]]) { s.prism(rect(x0, 65.6, x1, 77.6), top, top + 3, C.wall); s.prism(rect(x0 - .3, 65.3, x1 + .3, 77.9), top + 3, top + 3.35, C.terrace); }
-        m.glass.prism(rect(-3, 64.4, 5, 66), G0, top + .4, col('#7fb9c0'), { top: C.trim }); // the glass stair in the middle
-        for (let y = G0; y < top; y += FH) s.prism(rect(-3.2, 64.2, 5.2, 66), y - .1, y + .12, C.trim);
-        for (let x = -3; x <= 5; x += 2) s.prism(rect(x - .09, 64.2, x + .09, 65), G0, top, C.trim);
+        for (const [x0, x1] of [[-53.6, -48.7], [-.8, 7.7], [55.9, 60.5]]) { s.prism(rect(x0, 67.4, x1, 77.6), top, top + 3, C.wall); s.prism(rect(x0 - .3, 67.1, x1 + .3, 77.9), top + 3, top + 3.35, C.terrace); }
+        m.glass.prism(rect(.8, 64.4, 8.8, 66), G0, top + .4, col('#7fb9c0'), { top: C.trim }); // the glass stair in the middle
+        for (let y = G0; y < top; y += FH) s.prism(rect(.6, 64.2, 9, 66), y - .1, y + .12, C.trim);
+        for (let x = .8; x <= 9; x += 2) s.prism(rect(x - .09, 64.2, x + .09, 65), G0, top, C.trim);
         letterAt = [30, 71.5, top + .1];
       }
       if (b.id === 'H') { s.box(-154.5, 49.8, top, top + 2.9, 6, 7.5, 0, C.wall, C.trim); for (let x = -148; x < -123; x += 3.6) s.box(x, 49.8, top + .05, top + .16, .22, 11.6, 0, C.shade); letterAt = [-137, 49.8, top + .2]; }
@@ -199,15 +199,15 @@ function makeBuilding(b) {
     for (let i = 0; i < n; i++) gable(m.solid, [bb[0] + i * w, bb[1], bb[0] + (i + 1) * w, bb[3]], h + .1, 1.7, C.rust.clone().lerp(C.terrace, i % 3 === 1 ? .45 : rng() * .18), { over: 0, ribs: 0, across: true });
     letterAt = [(bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2, h + 2]; b.height = h + 1.8;
   } else if (b.style === 'hall') {
-    const m = part(), h = 10.5, s = m.solid;
+    const m = part(), h = 14, s = m.solid;
     m.glass.prism(inset(p, 1.1), 0, h - .4, C.glass, { top: false });
     s.prism(inset(p, .4), 0, 1.1, C.wall); s.prism(inset(p, .3), h - 3.2, h, C.wall, { bottom: true }); s.prism(inset(p, .2), 4.6, 5.1, C.trim, { bottom: true });
     for (let i = 0; i < p.length; i++) { const a = p[i], c = p[(i + 1) % p.length], L = Math.hypot(c[0] - a[0], c[1] - a[1]), t = Math.atan2(c[1] - a[1], c[0] - a[0]), n = Math.max(1, Math.round(L / 3.1));
       for (let k = 0; k < n; k++) { const q = (k + .5) / n; s.box(a[0] + (c[0] - a[0]) * q - Math.sin(t) * .5, a[1] + (c[1] - a[1]) * q + Math.cos(t) * .5, 0, h, .4, 1, t, C.wall);
         if (rng() < .5 && L > 2) { const cx = a[0] + (c[0] - a[0]) * (k / n), cy = a[1] + (c[1] - a[1]) * (k / n), Q = (d, y) => [cx + Math.cos(t) * d - Math.sin(t) * 1.02, y, -(cy + Math.sin(t) * d + Math.cos(t) * 1.02)]; m.lit.quad(Q(-1.2, 1.2), Q(1.2, 1.2), Q(1.2, 4.5), Q(-1.2, 4.5), col('#ffd9a0')); } } }
     // three metal roofs, the middle one higher; each bends from east to west
-    const y0 = -10.2, y1 = 29.6;
-    for (const [x0, x1, base, rise, k] of [[46.6, 62.5, h + .2, 1.3, 0], [62.2, 88.6, h + 1.6, 2.4, 1], [88.4, 104.6, h + .2, 1.3, 2]]) {
+    const y0 = -10.1, y1 = 30.9;
+    for (const [x0, x1, base, rise, k] of [[48, 63.2, h + .2, 1.3, 0], [63, 89.4, h + 1.6, 2.4, 1], [89.2, 103.9, h + .2, 1.3, 2]]) {
       const n = 14, at = (i) => { const t = i / n; return [x0 + (x1 - x0) * t, base + rise * (k === 1 ? 1 - (2 * t - 1) ** 2 : k === 0 ? Math.sin((t * Math.PI) / 2) : Math.cos((t * Math.PI) / 2))]; };
       for (let i = 0; i < n; i++) { const [a, ha] = at(i), [c, hc] = at(i + 1);
         s.quad([a, ha, -y0], [c, hc, -y0], [c, hc, -y1], [a, ha, -y1], C.steel, [1, 1, 1.02, 1.02]);
@@ -215,7 +215,7 @@ function makeBuilding(b) {
         const w = .1; s.quad([a - w, ha + .14, -y0], [a + w, ha + .14, -y0], [a + w, ha + .14, -y1], [a - w, ha + .14, -y1], C.steel, [1.12, 1.12, 1.12, 1.12]); }
       for (const [x, i, d] of [[x0, 0, -1], [x1, n, 1]]) { const H = at(i)[1], q = [[x, h - .1, -y0], [x, h - .1, -y1], [x, H, -y1], [x, H, -y0]]; s.quad(...(d > 0 ? q : q.reverse()), C.trim); }
     }
-    letterAt = [75.4, 9.6, h + 4.2]; b.height = h + 4;
+    letterAt = [76.2, 9.6, h + 4.2]; b.height = h + 4;
   } else if (b.style === 'roof') {
     const m = part(), h = b.id[0] === 'M' ? 4.4 : 3.3, food = b.id[0] === 'M', w = bb[2] - bb[0], d = bb[3] - bb[1];
     if (food) { m.solid.prism(inset(p, 2.2), 0, 1.1, C.wall); m.glass.prism(inset(p, 2.4), 1.1, h - .2, C.glass, { top: false }); m.lit.prism(inset(p, 2.36), 1.2, h - .5, col('#ffd9a0'), { top: false }); }

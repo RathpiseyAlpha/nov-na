@@ -28,10 +28,10 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const T = {
   en: { where: 'Where do you want to go?', from: 'Start from', min: 'min', m: 'm', walk: 'Preview the walk', stop: 'Stop', whole: 'Whole route', clear: 'Choose another place', prev: 'Previous step', next: 'Next step', floors: 'Floors', out: 'Outside', none: 'Nothing found. Try a building letter, “canteen” or “toilet”.', sample: 'Rooms are a sample, not the real plan of Building H.', made: 'Sample room: these indoor directions are not real yet.', noway: 'No open path to this place. Try another entrance.', day: 'Day', evening: 'Evening', city: 'City in colour', back: 'All places', other: 'ខ្មែរ', flat: 'Switch between 2D and 3D', north: 'Turn north to the top', zin: 'Zoom in', zout: 'Zoom out', model: '3D map. Use the search box and the steps to move around it.',
     kinds: { building: 'Buildings', room: 'Rooms', food: 'Food', toilet: 'Toilets', office: 'Offices', parking: 'Parking', sport: 'Sport', gate: 'Entrances' }, room: (r) => `Room ${r}`, inside: (b, f) => `${b}, ${f ? `floor ${f}` : 'ground floor'}`,
-    straight: (m) => `Go straight for ${m}\u00a0m`, turn: (d, n, m) => `Turn ${d}${n ? ` at ${n}` : ''}, then walk ${m}\u00a0m`, up: (b, f) => (f ? `Go into ${b} and take the stairs to floor ${f}` : `Go into ${b}`), door: (r, n) => `Room ${r} is the ${['first', 'second', 'third', 'fourth'][n - 1]} door on the right`, there: (n) => `You are at ${n}`, stairs: 'Stairs' },
+    straight: (m, u) => `Go straight for ${m}\u00a0m${u ? `, through the open hall of ${u}` : ''}`, turn: (d, n, m, u) => `Turn ${d}${n ? ` at ${n}` : ''}, then walk ${m}\u00a0m${u ? ` through the open hall of ${u}` : ''}`, up: (b, f) => (f ? `Go into ${b} and take the stairs to floor ${f}` : `Go into ${b}`), door: (r, n) => `Room ${r} is the ${['first', 'second', 'third', 'fourth'][n - 1]} door on the right`, there: (n) => `You are at ${n}`, stairs: 'Stairs' },
   km: { where: 'ចង់ទៅណា?', from: 'ចាប់ផ្ដើមពី', min: 'នាទី', m: 'ម៉ែត្រ', walk: 'សាកដើរមើល', stop: 'ឈប់', whole: 'ផ្លូវទាំងមូល', clear: 'ជ្រើសកន្លែងផ្សេង', prev: 'ជំហានមុន', next: 'ជំហានបន្ទាប់', floors: 'ជាន់', out: 'ខាងក្រៅ', none: 'រកមិនឃើញទេ។ សាកវាយអក្សរអគារ ឬ «អាហារដ្ឋាន»។', sample: 'បន្ទប់ទាំងនេះជាគំរូ មិនមែនប្លង់ពិតរបស់អគារ H ទេ។', made: 'បន្ទប់គំរូ៖ ការណែនាំក្នុងអគារមិនទាន់ពិតទេ។', noway: 'គ្មានផ្លូវទៅកន្លែងនេះទេ។ សាកច្រកចូលផ្សេង។', day: 'ថ្ងៃ', evening: 'ល្ងាច', city: 'ទីក្រុងពណ៌', back: 'កន្លែងទាំងអស់', other: 'English', flat: 'ប្ដូររវាង 2D និង 3D', north: 'បង្វិលទិសខាងជើងទៅលើ', zin: 'ពង្រីក', zout: 'បង្រួម', model: 'ផែនទី 3D។ ប្រើប្រអប់ស្វែងរក និងជំហាន ដើម្បីផ្លាស់ទី។',
     kinds: { building: 'អគារ', room: 'បន្ទប់', food: 'អាហារ', toilet: 'បង្គន់', office: 'ការិយាល័យ', parking: 'ចំណត', sport: 'កីឡា', gate: 'ច្រកចូល' }, room: (r) => `បន្ទប់ ${r}`, inside: (b, f) => `${b} ${f ? `ជាន់ទី ${f}` : 'ជាន់ផ្ទាល់ដី'}`,
-    straight: (m) => `ដើរត្រង់ ${m} ម៉ែត្រ`, turn: (d, n, m) => `បត់${d === 'left' ? 'ឆ្វេង' : 'ស្ដាំ'}${n ? `នៅ ${n}` : ''} រួចដើរ ${m} ម៉ែត្រ`, up: (b, f) => (f ? `ចូល${b} រួចឡើងជណ្ដើរទៅជាន់ទី ${f}` : `ចូល${b}`), door: (r, n) => `បន្ទប់ ${r} គឺទ្វារទី ${n} នៅខាងស្ដាំ`, there: (n) => `ដល់ ${n} ហើយ`, stairs: 'ជណ្ដើរ' },
+    straight: (m, u) => `ដើរត្រង់ ${m} ម៉ែត្រ${u ? ` កាត់តាមក្រោម ${u}` : ''}`, turn: (d, n, m, u) => `បត់${d === 'left' ? 'ឆ្វេង' : 'ស្ដាំ'}${n ? `នៅ ${n}` : ''} រួចដើរ ${m} ម៉ែត្រ${u ? ` កាត់តាមក្រោម ${u}` : ''}`, up: (b, f) => (f ? `ចូល${b} រួចឡើងជណ្ដើរទៅជាន់ទី ${f}` : `ចូល${b}`), door: (r, n) => `បន្ទប់ ${r} គឺទ្វារទី ${n} នៅខាងស្ដាំ`, there: (n) => `ដល់ ${n} ហើយ`, stairs: 'ជណ្ដើរ' },
 };
 
 // place: one record of places/index.json. goal: the id of a building or place, or a kind such as food. Returns what landing.js needs.
@@ -68,7 +68,14 @@ if (model) {
   const setLight = model.setLight, setGoal = model.setGoal; let now = null;
   model.setLight = (n) => { setLight(n); swaps.forEach((s) => s.b.setLight(n)); };
   model.setGoal = (b) => { now = b && b.id; setGoal(b); swaps.forEach((s) => s.b.setGoal(s.id === now)); };
-  for (const m of place.models || []) import('./engine/building.js').then((l) => l.addBuilding(model, m.building, base + m.path, { small: innerWidth < 768, light })).then((b) => { swaps.push({ id: m.building, b }); b.setLight(light); b.setGoal(m.building === now); }).catch((e) => console.warn('The simple model of', m.building, 'stays:', e.message));
+  // the ground and the destination first, then the other buildings one after another, so that a phone is never asked for everything at once
+  const load = { small: innerWidth < 768, get light() { return light; } }, first = (m) => m.building.toLowerCase() === String(goal).toLowerCase();
+  import('./engine/building.js').then(async (l) => {
+    const put = async (id, job) => { try { const b = await job; swaps.push({ id, b }); b.setLight(light); b.setGoal(id === now); if (id === now || (dest && dest.building)) buildPins(); model.draw(); } catch (e) { console.warn('The simple model of', id, 'stays:', e.message); } };
+    const ground = place.ground && put('ground', l.addGround(model, base, place.ground, data.campus, load));
+    for (const m of [...(place.models || [])].sort((a, b) => first(b) - first(a))) await put(m.building, l.addBuilding(model, base, m, load));
+    await ground; host.dataset.models = 'ready';
+  }).catch((e) => console.warn('The simple models stay:', e.message));
 }
 const phone = () => innerWidth < 768, home = () => (trip.route ? model.views.route() : model.views.campus());
 let area = { W: 1, H: 1, L: 0, B: 1, busy: [] };   // read once per layout, never while drawing
@@ -99,7 +106,8 @@ function placePins(az) {
   for (const p of pins) {
     const s = model.project(p.p[0], p.p[1], p.z), y = Math.round(s.y - (p.goal ? p.h : p.h / 2)), mid = p.goal || p.room;
     let x = 0, box = null; const fits = (left) => { x = Math.round(left); box = [x - 3, y - 3, x + p.w + 3, y + p.h + 3]; return box[2] < W - 4 && box[0] > L && box[1] > 4 && box[3] < B && !put.some((q) => box[0] < q[2] && box[2] > q[0] && box[1] < q[3] && box[3] > q[1]); };
-    let ok = s.ok && !model.walking && fits(s.x - (mid ? p.w / 2 : 14)), flip = false;
+    const left = s.x - (mid ? p.w / 2 : 14), kept = p.goal && s.x > L && s.x < W ? Math.max(L + 8, Math.min(W - p.w - 8, left)) : left;      // the name of the destination slides in from the edge instead of vanishing
+    let ok = s.ok && !model.walking && fits(kept), flip = false;
     if (!ok && s.ok && !model.walking && !mid && p.w > 40) ok = flip = fits(s.x - p.w + 14);   // no room on the right: the name goes on the left
     p.box = ok ? box : null; if (ok) { put.push(box); if (flip !== p.flip) { p.flip = flip; p.el.style.flexDirection = flip ? 'row-reverse' : ''; } p.el.style.transform = `translate(${x}px,${y}px)`; } p.el.style.visibility = ok ? 'visible' : 'hidden';
   }
@@ -110,7 +118,7 @@ function placePins(az) {
 function makeSteps() {
   if (!trip.route) return [];
   const r5 = (m) => (m > 20 ? Math.round(m / 5) * 5 : Math.max(2, Math.round(m)));
-  const list = paths.legs(trip.route, dest).filter((l, i, a) => l.m > 9 || i === a.length - 1 || i === 0).map((l, i) => ({ icon: i ? l.turn : 'straight', text: i && l.turn !== 'straight' ? t.turn(l.turn, l.near ? nameOf(l.near) : '', r5(l.m)) : t.straight(r5(l.m)), a: l.from, b: l.to }));
+  const list = paths.legs(trip.route, dest).filter((l, i, a) => l.m > 9 || i === a.length - 1 || i === 0).map((l, i) => ({ icon: i ? l.turn : 'straight', text: i && l.turn !== 'straight' ? t.turn(l.turn, l.near ? nameOf(l.near) : '', r5(l.m), l.through && nameOf(l.through)) : t.straight(r5(l.m), l.through && nameOf(l.through)), a: l.from, b: l.to }));
   list.push({ icon: 'pin', text: t.there(nameOf(dest)), end: true });
   return list;
 }

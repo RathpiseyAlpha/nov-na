@@ -17,7 +17,8 @@ The front page (search over every place, list of places) and the 3D map of each 
 
 ## Add a place
 1. Make `places/<id>/` (small letters and digits; it becomes the address `#<id>`).
-2. Add `campus.json` (same form as ITC's), and `place.json`: names, city, kind (`campus`, `hospital`, `office`, `museum`, `market`, `station`), the start entrance and `credit` (where the map comes from, both languages).
+2. Add `campus.json` (same form as ITC's), and `place.json`: names, city, kind (`campus`, `hospital`, `office`, `museum`, `market`, `station`), the start entrance and `credit` (where the map comes from, both languages). `also` holds other names people type for the place, only for the search.
+   Buildings made in Blender go in `models` (building, folder, height of the roof letter, height) and the shared ground light in `ground`. The map shows simple shapes first, then puts the finished buildings in one after another, the destination first.
 3. Take the pictures: `hero-wide`, `hero-tall` and `card`, each `-day` and `-evening`, plus `hero.json`. `tools/pictures.py` still has ITC's camera positions in it.
 4. Run `python tools/build_places.py`.
 
@@ -27,6 +28,6 @@ The card is the same for one place or many: a single one lies on its side, two o
 Its pictures (`pictures/`) show an invented town, made in Blender by `../town/town.py` and packed by `../town/pack.py`, which also writes where the line and labels go (`scene.json`). Kind labels in the picture are not buttons, because most kinds have no open place yet. The blue line stays inside one place: the maps do not guide through a city.
 
 ## Known limits
-- The engine still has some of ITC in it: the walking grid in `engine/path.js` is sized for ITC, some roofs in `engine/model.js` are drawn by building letter, and `engine/building.js` knows Building F. These must become data before the second place.
+- The engine still has some of ITC in it: the walking grid in `engine/path.js` is sized for ITC, some roofs in `engine/model.js` are drawn by building letter, and `engine/building.js` knows the size of ITC's ground picture. These must become data before the second place.
 - Khmer wording must be read by a native speaker.
 - Trees and grey houses were found by software in Esri pictures: non-commercial use only.

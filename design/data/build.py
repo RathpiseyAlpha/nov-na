@@ -57,17 +57,20 @@ campus = [[-197, 97], [156.5, 97.3], [160.8, 94.1], [186.6, -27.2], [186.7, -45]
 # style: slab = floors with a parapet, barrel = curved metal roof, saw = row of small ridges, hall, shed, roof = one-storey roof on posts
 # floors: "osm" from the map, otherwise counted from the campus picture and still to be checked
 B = [
-    dict(id="A", name="Building A", km="អគារ A", style="slab", floors=3, roof="red",
-         p=[[-151.5, -5.2], [-28, -4.2], [-28, -4.6], [42.4, -4], [42.4, 12.8], [-28, 12.4], [-28, 10], [-151.5, 9]]),   # HAND: west end
+    # A, G and I: measured for the Blender models (../../buildings): satellite picture with the lean taken out, heights from photos
+    dict(id="A", name="Building A", km="អគារ A", style="slab", floors=4, roof="red",
+         p=[[-148.7, -6.3], [-26.2, -6.3], [-26.2, -9.3], [45.8, -9.3], [45.8, 9.6], [9.8, 9.6], [9.8, 8.8], [-25.9, 8.8], [-25.9, 6.4], [-145.7, 6.4], [-145.7, 2.9], [-148.7, 2.9]]),
     dict(id="B", name="Building B", km="អគារ B", style="slab", floors=3, roof="white", p=fp(288473594)),
     dict(id="C", name="Building C", km="អគារ C", style="saw", floors=1, roof="rust", p=fp(291874952)),
     dict(id="D", name="Building D", km="អគារ D", style="saw", floors=1, roof="rust", p=fp(291874951)),
     dict(id="E", name="Building E", km="អគារ E", style="slab", floors=3, roof="white", p=fp(291411104)),
     dict(id="F", name="Building F", km="អគារ F", style="slab", floors=4, roof="terrace", p=fp(289975941)),
-    dict(id="G", name="Grand Conference Building", km="សាលប្រជុំ", style="hall", floors=2, roof="steel", p=fp(291874855)),
+    dict(id="G", name="Main Conference Hall", km="សាលសម្តេចហ៊ុនសែន", style="hall", floors=2, roof="steel",
+         p=[[49.8, -9.1], [102.6, -9.1], [102.6, 33], [97.6, 33], [97.6, 29.4], [49.8, 29.4]]),
     dict(id="H", name="Building H", sub="Research and Innovation Center", km="អគារ H", style="slab", floors=4, src="osm", roof="terrace",
          p=fp(322626797)),
-    dict(id="I", name="Building I", km="អគារ I", style="slab", floors=8, roof="white", ends=1, p=fp(1071432018)),
+    dict(id="I", name="Building I", km="អគារ I", style="slab", floors=6, roof="white", ends=1,
+         p=[[-53.7, 66.5], [-51, 66.5], [-51, 65], [60.6, 65], [60.6, 78], [55.9, 78], [55.9, 77.4], [7.8, 77.4], [7.8, 78], [-0.9, 78], [-0.9, 77.4], [-48.6, 77.4], [-48.6, 78.1], [-53.7, 78.1]]),
     dict(id="J", name="Building J", sub="Laboratory", km="អគារ J", style="barrel", floors=8, roof="blue",
          p=box(-113.5, 66, -62, 79), p2=box(-113.5, 79.5, -79, 90)),                                                  # HAND: two roofs
     dict(id="K", name="Building K", sub="Laboratory and workshop", km="អគារ K", style="barrel", floors=4, roof="blue", p=fp(1071432015)),
@@ -75,7 +78,7 @@ B = [
     dict(id="M2", letter="M", name="East canteen", km="អាហារដ្ឋាន", style="roof", floors=1, roof="white",
          p=[[118, 80.5], [151, 80.5], [149, 94.5], [118, 95.5]]),                                                      # HAND
     dict(id="x1", name="", style="shed", floors=2, roof="dark", p=fp(1071432016)),
-    dict(id="x2", name="", style="bridge", floors=1, roof="white", p=fp(1279857983)),
+    dict(id="x2", name="", style="bridge", floors=1, roof="white", p=box(-.3, 8.8, 5.4, 43.3)),
     dict(id="x3", name="", style="shed", floors=1, roof="white", p=fp(1280966710)),
     dict(id="x4", name="", style="roof", floors=1, roof="white", p=box(-181, 91.6, -120, 95.6)),                       # HAND: shed behind C
     dict(id="x5", name="", style="roof", floors=1, roof="white", p=box(-175, 21.5, -133, 27.6)),                       # HAND: shed by D
@@ -130,7 +133,7 @@ places = [
     dict(id="wcA", kind="toilet", name="Toilets, Building A", km="បង្គន់ អគារ A", p=[-88.3, 5.9]),
     dict(id="wcB", kind="toilet", name="Toilets, Building B", km="បង្គន់ អគារ B", p=[-4.5, 45.8]),
     dict(id="wcI", kind="toilet", name="Toilets, Building I", km="បង្គន់ អគារ I", p=[50, 67]),
-    dict(id="wcG", kind="toilet", name="Toilets, Grand Conference Building", km="បង្គន់ សាលប្រជុំ", p=[52.7, 26.7]),
+    dict(id="wcG", kind="toilet", name="Toilets, Main Conference Hall", km="បង្គន់ សាលសម្តេចហ៊ុនសែន", p=[52.7, 26.7]),
     dict(id="elearn", kind="office", name="eLearning Center", km="មជ្ឈមណ្ឌល eLearning", p=[60, 54.4]),
     dict(id="ird", kind="office", name="IRD research office", km="ការិយាល័យ IRD", p=[34.3, 47.3]),
     dict(id="pE", kind="parking", name="East car park", km="ចំណតរថយន្តខាងកើត", p=[92, -50.8]),
@@ -287,7 +290,10 @@ cmask, ch, cw = canopy(f"{sat}/city.png", 2, lambda q, w, h: ((q[0] + 520) * w /
 to_city = lambda x, y, w, h: [round((x + .5) * 1040 / w - 520, 1), round(520 - (y + .5) * 1040 / h, 1)]
 city_trees = [t for t in plant(cmask, 1040 / cw, 6, 3.2, 2600, to_city, .6) if not inside(t[:2], campus) and math.hypot(*t[:2]) < 400]
 
-out = dict(credit="© OpenStreetMap contributors", measured="Esri World Imagery, 4 April 2026", campus=campus, buildings=B, ground=ground, bays=bays,
+# ground floors people walk through: the entrance hall of A is open from the forecourt to the covered way to B (HAND, from ground photos)
+halls = [dict(id="A", p=[[-3.5, -9.8], [33, -9.8], [33, 10.2], [-3.5, 10.2]]),
+         dict(p=[[-61, 78.7], [62, 78.7], [62, 86.8], [-61, 86.8]]), dict(p=[[-61, 62.5], [-54.2, 62.5], [-54.2, 79], [-61, 79]])]       # and the paved lane north and west of I
+out = dict(credit="© OpenStreetMap contributors", measured="Esri World Imagery, 4 April 2026", campus=campus, buildings=B, open=halls, ground=ground, bays=bays,
            baysNS=bays_ns, roads=roads, places=places, trees=trees, city=around, streets=streets, cityTrees=city_trees)
 json.dump(out, open(sys.argv[4], "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 print({k: len(v) for k, v in out.items() if isinstance(v, (list, dict))})

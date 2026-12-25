@@ -1,32 +1,39 @@
-// Puts a Blender building into the live campus map in place of the simple one.
+// Puts Blender buildings into the live campus map in place of the simple ones.
 // Light was calculated in Blender and is stored in pictures (walls, roofs, ground) and in the corner colours (small parts),
 // so nothing here is lit twice: only glass and steel react to the live view.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const SCALE = { day: 1.5, evening: 2.0 };            // the same numbers as in export.py and lightpics.py
-const GROUND = [104, -18, 166, 100];                 // the patch of ground with its own light picture: x0, y0, x1, y1
+const SCALE = { day: 1.5, evening: 2.0 };            // the same numbers as in buildings/ and building-f/: export.py and lightpics.py
 const YARD = { day: .87, evening: .95 };                // the live ground is a little darker than calculated light; this joins the two
 const GOAL = new THREE.Color('#ffb800');
 
 const picture = (url, light) => new THREE.TextureLoader().loadAsync(url).then((t) => { t.colorSpace = THREE.SRGBColorSpace; if (light) { t.flipY = false; t.anisotropy = 4; } else { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; } return t; });
 
+// every surface picture (tiles, slats, metal) is loaded once and used by all buildings
+const surfaces = new Map(), surface = (url) => { if (!surfaces.has(url)) surfaces.set(url, picture(url)); return surfaces.get(url); };
+const SURFACES = ['tile', 'ledge', 'metal', 'louvre', 'lattice', 'sign'];
+
 // a simple sky with a tree line, only for reflections in glass and steel
+const skies = new Map();
 function sky(renderer, night) {
+  const key = night ? 'night' : 'day', known = skies.get(renderer) || {}; if (known[key]) return known[key]; skies.set(renderer, known);
   const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d'), a = g.createLinearGradient(0, 0, 0, 256);
   (night ? [[0, '#0b1f2a'], [.38, '#1d4350'], [.485, '#5b6f6d'], [.5, '#15231f'], [.6, '#1a2422'], [1, '#0c1414']] : [[0, '#86abcf'], [.3, '#b6cbdd'], [.47, '#eef2f1'], [.5, '#8a9a80'], [.56, '#b9b4a6'], [1, '#8d877b']]).forEach(([p, k]) => a.addColorStop(p, k));
   g.fillStyle = a; g.fillRect(0, 0, 512, 256); g.fillStyle = night ? '#101d18' : '#6f8455';
   for (let x = 0; x < 512; x += 9) { const h = 6 + 9 * Math.abs(Math.sin(x * 1.7) * Math.cos(x * .31)); g.beginPath(); g.ellipse(x, 129, 11, h, 0, 0, 7); g.fill(); }
   const t = new THREE.CanvasTexture(c); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace;
-  const pm = new THREE.PMREMGenerator(renderer), e = pm.fromEquirectangular(t).texture; pm.dispose(); t.dispose(); return e;
+  const pm = new THREE.PMREMGenerator(renderer), e = pm.fromEquirectangular(t).texture; pm.dispose(); t.dispose(); known[key] = e; return e;
 }
 
-export async function addBuilding(model, id, base, { small = false, light: first = 'day' } = {}) {
-  const old = model.list.find((b) => b.id === id), scene = old.group.parent.parent, letter = old.letterMesh, renderer = model.renderer;
+// place: the folder of the place. m0: its record in place.json: building, path, file, letter (height of the roof letter), height, glass (colour)
+export async function addBuilding(model, place, m0, { small = false, light: first = 'day' } = {}) {
+  const id = m0.building, base = place + m0.path, old = model.list.find((b) => b.id === id), scene = old.group.parent.parent, letter = old.letterMesh, renderer = model.renderer;
   const tag = small ? '-small' : '';
-  const [glb, tile, ledge, metal, walls, yard] = await Promise.all([new GLTFLoader().loadAsync(base + 'building-f.glb'), picture(base + 'tile.webp'), picture(base + 'ledge.webp'), picture(base + 'metal.webp'), picture(`${base}light-${first}${tag}.webp`, true), picture(`${base}ground-${first}.webp`, true)]);
-  walls.channel = yard.channel = 1;
-  const maps = { tile, ledge, metal }, pics = { [first]: [walls, yard] }, env = { [first]: sky(renderer, first !== 'day') }, goal = { value: 0 }, glow = { value: 0 };
+  const [glb, walls] = await Promise.all([new GLTFLoader().loadAsync(base + (m0.file || 'building.glb')), picture(`${base}light-${first}${tag}.webp`, true)]);
+  walls.channel = 1;
+  const used = SURFACES.filter((k) => glb.scene.children.some((n) => n.name === k)), maps = Object.fromEntries(await Promise.all(used.map(async (k) => [k, (await surface(`${place}surfaces/${k}.webp`)).clone()])));      // clones share one picture on the graphics card
+  const pics = { [first]: walls }, env = { [first]: sky(renderer, first !== 'day') }, goal = { value: 0 }, glow = { value: 0 };
   const patch = (m, rooted) => { m.onBeforeCompile = (s) => {
     s.uniforms.uGoal = goal; s.uniforms.uGlow = glow; s.uniforms.uYellow = { value: GOAL };
     if (rooted) s.vertexShader = s.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\nvColor.rgb*=vColor.rgb;');      // colours are stored as square roots
@@ -37,38 +44,48 @@ export async function addBuilding(model, id, base, { small = false, light: first
   for (const node of [...glb.scene.children]) {
     const k = node.name, g = node.geometry; let m;
     if (k === 'small') { g.setAttribute('color', g.attributes._day); m = patch(new THREE.MeshBasicMaterial({ vertexColors: true }), 'lit'); }
+    else if (k === 'people') { m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .82 }); node.position.y += .05; }
     else if (k === 'steel') m = new THREE.MeshStandardMaterial({ color: '#d5dadc', metalness: .92, roughness: .3, envMap: env[first], envMapIntensity: 1.15 });
-    else if (k.startsWith('glass')) { m = patch(new THREE.MeshStandardMaterial({ color: k === 'glass-roof' ? '#6d8c86' : '#33434a', vertexColors: true, metalness: 0, roughness: .07, envMap: env[first], envMapIntensity: k === 'glass-roof' ? 1.1 : 1.5, side: THREE.DoubleSide }), 'glass'); m.onBeforeCompile = ((f) => (s) => { f(s); s.fragmentShader = s.fragmentShader.replace(/diffuseColor\.rgb=mix\([^;]*;/, ''); })(m.onBeforeCompile); }
+    else if (k.startsWith('glass')) { m = patch(new THREE.MeshStandardMaterial({ color: k === 'glass-roof' ? '#6d8c86' : m0.glass || '#26413f', vertexColors: true, metalness: 0, roughness: .07, envMap: env[first], envMapIntensity: k === 'glass-roof' ? 1.1 : 1.5, side: THREE.DoubleSide }), 'glass'); m.onBeforeCompile = ((f) => (s) => { f(s); s.fragmentShader = s.fragmentShader.replace(/diffuseColor\.rgb=mix\([^;]*;/, ''); })(m.onBeforeCompile); }
     else { m = patch(new THREE.MeshBasicMaterial({ vertexColors: true, lightMap: walls, lightMapIntensity: Math.PI * SCALE[first] }), 'wall'); if (maps[k]) { m.map = maps[k]; m.map.repeat.setScalar(node.userData.repeat || 1); } }
     m.name = k; M[k] = m; node.material = m; node.castShadow = !k.startsWith('glass'); node.receiveShadow = false; parts[k] = node; group.add(node);
     info.triangles += (g.index ? g.index.count : g.attributes.position.count) / 3; info.calls++;
   }
 
-  // the ground around it: the campus picture, with calculated light, fading out into the live ground
-  const src = scene.children.flatMap((c) => c.children || []).find((c) => c.isMesh && c.material.map && c.geometry.type === 'ShapeGeometry'), [x0, y0, x1, y1] = GROUND, nx = 24, ny = 44, pos = [], uv = [], uv1 = [], co = [], ix = [];
-  for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
-    const x = x0 + ((x1 - x0) * i) / nx, y = y0 + ((y1 - y0) * j) / ny, e = Math.min(x - x0, x1 - x, y - y0, y1 - y), a = Math.min(1, e / 7);
-    pos.push(x, .05, -y); uv.push((x + 197) / 384, (y + 97.5) / 194.8); uv1.push(i / nx, 1 - j / ny); co.push(1, 1, 1, a * a * (3 - 2 * a)); if (i < nx && j < ny) { const k = j * (nx + 1) + i; ix.push(k, k + 1, k + nx + 2, k, k + nx + 2, k + nx + 1); }
-  }
-  const gg = new THREE.BufferGeometry(); for (const [n, a, s] of [['position', pos, 3], ['uv', uv, 2], ['uv1', uv1, 2], ['color', co, 4]]) gg.setAttribute(n, new THREE.Float32BufferAttribute(a, s)); gg.setIndex(ix);
-  const gm = new THREE.MeshBasicMaterial({ map: src.material.map, lightMap: yard, lightMapIntensity: Math.PI * SCALE[first] * YARD[first], vertexColors: true, transparent: true, depthWrite: false });
-  const ground = new THREE.Mesh(gg, gm); ground.renderOrder = -1; group.add(ground); info.calls++;
   scene.add(group);
 
-  const yOld = letter ? letter.position.y : 0; let on = true, light = first;
+  const yOld = letter ? letter.position.y : 0, hOld = old.height; let on = true, light = first;
   const redraw = () => { renderer.shadowMap.needsUpdate = true; model.draw(); };
   function show(v) { on = v; group.visible = v; old.group.traverse((o) => o.layers.set(v ? 1 : 0));       // still found by a tap, no longer drawn
-    if (letter) letter.position.y = v ? 15.86 : yOld; redraw(); }
+    if (letter) letter.position.y = v && m0.letter ? m0.letter : yOld; old.height = v && m0.height ? m0.height : hOld; redraw(); }
   async function setLight(name) {
     light = name;
-    if (!pics[name]) { const p = await Promise.all([picture(`${base}light-${name}${tag}.webp`, true), picture(`${base}ground-${name}.webp`, true)]); p.forEach((t) => { t.channel = 1; }); pics[name] = p; env[name] = sky(renderer, name !== 'day'); if (light !== name) return; }
-    const [w, g] = pics[name], night = name !== 'day'; glow.value = night ? .17 : 0;
-    for (const k of ['plain', 'tile', 'ledge', 'metal']) if (M[k]) { M[k].lightMap = w; M[k].lightMapIntensity = Math.PI * SCALE[name]; }
-    gm.lightMap = g; gm.lightMapIntensity = Math.PI * SCALE[name] * YARD[name]; M.small.color.setScalar(SCALE[name]); parts.small.geometry.setAttribute('color', parts.small.geometry.attributes[night ? '_evening' : '_day']);
-    for (const k of ['glass', 'glass-lit', 'glass-roof', 'steel']) M[k].envMap = env[name];
-    const lit = M['glass-lit']; lit.emissive.set(night ? '#ffc27a' : '#000000'); lit.emissiveIntensity = night ? .95 : 0; redraw();
+    if (!pics[name]) { const p = await picture(`${base}light-${name}${tag}.webp`, true); p.channel = 1; pics[name] = p; env[name] = sky(renderer, name !== 'day'); if (light !== name) return; }
+    const w = pics[name], night = name !== 'day'; glow.value = night ? .17 : 0;
+    for (const k of ['plain', ...SURFACES]) if (M[k]) { M[k].lightMap = w; M[k].lightMapIntensity = Math.PI * SCALE[name]; }
+    M.small.color.setScalar(SCALE[name]); parts.small.geometry.setAttribute('color', parts.small.geometry.attributes[night ? '_evening' : '_day']);
+    for (const k of ['glass', 'glass-lit', 'glass-roof', 'steel']) if (M[k]) M[k].envMap = env[name];
+    const lit = M['glass-lit']; if (lit) { lit.emissive.set(night ? '#ffc27a' : '#000000'); lit.emissiveIntensity = night ? .95 : 0; } redraw();
   }
   function setGoal(v) { goal.value = v ? 1 : 0; redraw(); }          // only the paint: the map itself knows the destination
   show(true); await setLight(first);
   return { show, setLight, setGoal, info, group, parts, M, get on() { return on; } };
+}
+
+// The ground between the finished buildings: the campus picture with calculated light, fading out into the live ground at its edges.
+// g: the record in place.json: path and box (x0, y0, x1, y1). edge: the outline of the campus
+export async function addGround(model, place, g, edge, { small = false, light: first = 'day' } = {}) {
+  const tag = small ? '-small' : '', load = (n) => picture(`${place}${g.path}ground-${n}${tag}.webp`, true).then((t) => { t.channel = 1; return t; }), pics = { [first]: await load(first) };
+  const scene = model.list[0].group.parent.parent, src = scene.children.flatMap((c) => c.children || []).find((c) => c.isMesh && c.material.map && c.geometry.type === 'ShapeGeometry');
+  const [x0, y0, x1, y1] = g.box, nx = Math.round((x1 - x0) / 3.5), ny = Math.round((y1 - y0) / 3.5), pos = [], uv = [], uv1 = [], co = [], ix = [];
+  const inEdge = (x, y) => { let hit = false, d = 1e9; edge.forEach(([ax, ay], i) => { const [bx, by] = edge[(i + 1) % edge.length], L = (bx - ax) ** 2 + (by - ay) ** 2, t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / L)); d = Math.min(d, Math.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay))); if ((ay > y) !== (by > y) && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) hit = !hit; }); return hit ? d : 0; };
+  for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
+    const x = x0 + ((x1 - x0) * i) / nx, y = y0 + ((y1 - y0) * j) / ny, a = Math.min(1, Math.min(x - x0, x1 - x, y - y0, y1 - y, inEdge(x, y)) / 7);
+    pos.push(x, .05, -y); uv.push((x + 197) / 384, (y + 97.5) / 194.8); uv1.push(i / nx, 1 - j / ny); co.push(1, 1, 1, a * a * (3 - 2 * a)); if (i < nx && j < ny) { const k = j * (nx + 1) + i; ix.push(k, k + 1, k + nx + 2, k, k + nx + 2, k + nx + 1); }
+  }
+  const geo = new THREE.BufferGeometry(); for (const [n, a, s] of [['position', pos, 3], ['uv', uv, 2], ['uv1', uv1, 2], ['color', co, 4]]) geo.setAttribute(n, new THREE.Float32BufferAttribute(a, s)); geo.setIndex(ix);
+  const gm = new THREE.MeshBasicMaterial({ map: src.material.map, lightMap: pics[first], lightMapIntensity: Math.PI * SCALE[first] * YARD[first], vertexColors: true, transparent: true, depthWrite: false });
+  const mesh = new THREE.Mesh(geo, gm); mesh.renderOrder = -1; scene.add(mesh); let light = first; model.draw();
+  async function setLight(name) { light = name; if (!pics[name]) { pics[name] = await load(name); if (light !== name) return; } gm.lightMap = pics[name]; gm.lightMapIntensity = Math.PI * SCALE[name] * YARD[name]; model.draw(); }
+  return { setLight, setGoal() {}, show(v) { mesh.visible = v; model.draw(); }, mesh };
 }

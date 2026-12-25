@@ -7,21 +7,21 @@
 import * as THREE from 'three';
 import { createModel } from '../engine/model.js';
 import { makePaths } from '../engine/path.js';
-import { addBuilding } from '../engine/building.js';
-const data = await (await fetch('../places/itc/campus.json')).json();
+import { addBuilding, addGround } from '../engine/building.js';
+const base = '../places/itc/', data = await (await fetch(base + 'campus.json')).json(), place = await (await fetch(base + 'place.json')).json();
 await document.fonts.load('700 40px "Kantumruy Pro"', 'A');
-const model = createModel(document.getElementById('c'), data, { reduced: true }), F = await addBuilding(model, 'F', '../places/itc/f/', {});
+const model = createModel(document.getElementById('c'), data, { reduced: true }), done = await Promise.all([addGround(model, base, place.ground, data.campus), ...place.models.map((m) => addBuilding(model, base, m).then((b) => Object.assign(b, { id: m.building })))]);
 const paths = makePaths(data), spot = (id) => { const b = data.buildings.find((x) => x.id === id); return b ? { id, building: b, shape: b.p } : data.places.find((x) => x.id === id); };
 let route = null;
 window.shoot = async ({ w, h, pad, light, from, to, view, line }) => {
-  model.resize(w, h, { l: 0, r: 0, t: 0, b: 0, ...pad }); model.setLight(light); await F.setLight(light);
+  model.resize(w, h, { l: 0, r: 0, t: 0, b: 0, ...pad }); model.setLight(light); await Promise.all(done.map((b) => b.setLight(light)));
   const g = to && spot(to); route = g ? paths.route(spot(from).p, g) : null; const p3 = route ? route.points : null;
   model.setRoute(line ? p3 : null, null);
-  if (g && g.building) { model.setGoal(g.building); } else model.setGoal(null); F.setGoal(to === 'F'); if (to && to !== 'F' && g.building) model.setGoal(g.building);
+  if (g && g.building) { model.setGoal(g.building); } else model.setGoal(null); done.forEach((b) => b.setGoal(b.id === to));
   const v = typeof view === 'string' ? model.views[view]() : { target: new THREE.Vector3(view[0], 0, -view[1]), d: view[2], az: view[3], tilt: view[4] };
   model.fly(v, 0); await new Promise((r) => setTimeout(r, 500));
   const P = (q, z = .6) => { const s = model.project(q[0], q[1], z); return [+(s.x / w * 100).toFixed(2), +(s.y / h * 100).toFixed(2)]; };
-  return { view: [v.target.x, -v.target.z, v.d, v.az, v.tilt].map((x) => +x.toFixed(3)), route: p3 ? p3.map((q) => P(q)) : null, world: p3 ? p3.map((q) => q.map((x) => +x.toFixed(1))) : null, metres: route && route.metres, top: g && g.building ? P(g.building.letterAt || g.building.p[0], (g.building.id === 'F' ? 16 : g.building.height || 10) + 2) : null };
+  return { view: [v.target.x, -v.target.z, v.d, v.az, v.tilt].map((x) => +x.toFixed(3)), route: p3 ? p3.map((q) => P(q)) : null, world: p3 ? p3.map((q) => q.map((x) => +x.toFixed(1))) : null, metres: route && route.metres, top: g && g.building ? P(g.building.letterAt || g.building.p[0], (g.building.height || 10) + 2) : null };
 };
-window.model = model; window.F = F; document.documentElement.dataset.ready = '1';
+window.model = model; window.done = done; document.documentElement.dataset.ready = '1';
 </script>
