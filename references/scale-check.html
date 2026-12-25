@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Building F · Photo scale check</title>
+<style>
+*{box-sizing:border-box}
+body{color:#163652;font:16px/1.45 "Segoe UI",sans-serif;margin:0 auto;padding:24px 3%;max-width:1350px}
+header,form,label,figcaption{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header,figcaption{justify-content:space-between}
+header{border-bottom:1px solid #cad6df;padding-bottom:12px}
+b{letter-spacing:.09em;text-transform:uppercase;font-size:13px}
+h1{font-size:clamp(30px,3.3vw,44px);line-height:1.08;letter-spacing:-.04em;margin:18px 0 6px}
+p{margin:6px 0 14px;max-width:88ch}
+a,output{color:#134ea3}
+form{padding:12px 16px;background:#eff4f8;justify-content:space-between;margin-bottom:16px}
+label{gap:9px;font-weight:600}input{accent-color:#134ea3;min-width:120px}
+output{font-variant-numeric:tabular-nums;min-width:60px}
+button{background:white;border:1px solid #9aafc0;border-radius:5px;color:inherit;font:inherit;padding:4px 11px;cursor:pointer}
+.photos{display:grid;grid-template-columns:1.65fr 1fr;gap:18px}
+figure{margin:0}figcaption{padding-top:6px;font-size:15px}
+svg{width:100%;display:block;background:#eee}
+path,circle{stroke:#ffcf42;fill:none;stroke-width:2.5;filter:drop-shadow(0 1px 1px #142536)}
+circle{fill:#ffcf42;stroke:#163652;stroke-width:1}
+.guide{stroke:white;stroke-dasharray:6 5;stroke-width:1.6}
+text{font:600 16px "Segoe UI",sans-serif;fill:white}
+rect{fill:#112e49;opacity:.95;rx:4px}
+table{font-variant-numeric:tabular-nums;width:100%;margin:18px 0 10px;border-collapse:collapse;text-align:right}
+th,td{padding:8px 12px;border-bottom:1px solid #d4dde7}
+thead{background:#163652;color:white}
+th:first-child{text-align:left}
+td:nth-child(2){color:#134ea3;font-weight:700}
+summary{cursor:pointer;font-weight:650}
+details{border-top:1px solid #d4dde7;padding:12px 0}
+@media(max-width:850px){.photos{grid-template-columns:1fr}th,td{padding:7px 3px}body{font-size:14px}label{flex:1 0 100%}input{flex:1}figcaption{font-size:14px}header{gap:4px}}
+</style>
+<header><b>NovNa &nbsp; / &nbsp; ITC Phnom Penh</b><a href="index.html">Ground photos</a></header>
+<h1>How tall is Building F?</h1>
+<p>The walker's height sets the scale. The dashed line follows the pavement toward the courtyard corner.</p>
+<form>
+<label>Assumed height <input id="person" type="range" min="150" max="190" value="170"><output id="metres" for="person"></output></label>
+<label>Ground line shift <input id="shift" type="range" min="-8" max="8" value="0"><output id="pixels" for="shift"></output></label>
+<button type="reset">Reset</button>
+</form>
+<div class="photos">
+<figure>
+<svg viewBox="50 66 825 500" role="img" aria-label="Courtyard with the 69 pixel walker, estimated ground line, three slab edges and solid roof edge">
+<image href="{PP4}" width="1024" height="768"/>
+<path class="guide" id="ground"/>
+<path d="M240 427h-16v69h16 M224 461H195"/>
+<rect x="83" y="444" width="115" height="33"/><text id="humanLabel" x="95" y="466"></text>
+<path d="M383 210L600 273L771 253 M150 331L600 373L771 366 M383 70L600 175L771 142" style="stroke-width:1.8"/>
+<path id="wingLine"/>
+<circle id="anchor" cx="270" cy="491" r="5"/><circle id="corner" cx="601" cy="462" r="5"/>
+<rect x="637" y="98" width="189" height="33"/><text id="wingLabel" x="649" y="120"></text>
+<path d="M600 145L637 115"/>
+<rect x="347" y="501" width="161" height="32"/><text x="359" y="522">Ground estimate</text>
+<path d="M400 500L392 481"/>
+</svg>
+<figcaption><strong>01 &nbsp; Courtyard and south wing</strong><a href="{PP4}">Original photo</a></figcaption>
+</figure>
+<figure>
+<svg viewBox="0 109 500 500" role="img" aria-label="Tower window heads and roof underside. The tower base is partly hidden by planting.">
+<image href="{PP6}" width="1024" height="768"/>
+<path d="M261 205H304L283 568H239 M253 210L269 212 M248 277L265 280 M243 348L261 350 M240 422H257"/>
+<path class="guide" d="M261 210L249 422 M190 568H382"/>
+<path d="M302 205l25 -26"/>
+<rect x="316" y="149" width="168" height="53"/>
+<text x="328" y="170">Roof underside</text><text id="towerLabel" x="328" y="191"></text>
+<rect x="36" y="300" width="162" height="51"/><text x="48" y="321">Four window rows</text><text x="48" y="341">Three intervals</text>
+<path d="M198 325H239"/>
+</svg>
+<figcaption><strong>02 &nbsp; Tower</strong><a href="{PP6}">Original photo</a></figcaption>
+</figure>
+</div>
+<table>
+<thead><tr><th>Feature</th><th>Photo estimate</th><th>Blender</th><th>Difference</th></tr></thead>
+<tbody id="results"></tbody>
+</table>
+<p id="range"></p>
+<p>The tower estimate assumes the same floor spacing as the courtyard. The roof deck adds Blender’s 0.34 m slab thickness to the estimated underside. The fins are outside this measurement.</p>
+<details>
+<summary>Measurements and assumptions</summary>
+<p>Both archive images are 1024 × 768. Positions are in pixels from the upper left. The walker spans 69 pixels from hair at y = 427 to the planted shoe at y = 496. The person's actual height, posture and distance from the planter are unknown.</p>
+<p>In the courtyard, lines fitted to slab edges and rail tops converge near (1100, 419) and (−716, 426). Those points set the horizon. Assuming perpendicular wings, square pixels and a centred lens gives a vertical vanishing point near y = −19,000. This estimate uses no Blender camera settings.</p>
+<p>The planter foot at (270, 491) approximates the ground beneath the balcony face. Projecting it towards the right vanishing point places the base at x = 601, <span id="base"></span>. The planter may project forward and the ground may slope. Move the ground line to test that assumption.</p>
+<p>For each vertical, let b be ground level, h the local horizon and v the vertical vanishing point. A point y is (b − y) / (b − h) × (v − h) / (v − y) camera heights above ground. The walker supplies camera height in metres. The slab undersides at y = 373, 273 and 175 span two storeys. The top of the solid roof edge is at y = 145, below the rail.</p>
+<p>In the second image, the left glazing edge and right stair wall converge near y = −4300. The slim window heads at y = 210, 278, 349 and 422 provide three nearly equal intervals after perspective correction. From the partly obscured pavement near y = 568 to the underside near y = 205 is about 4.99 intervals. Multiplying by the courtyard spacing transfers the first photo's scale. Both views rely on the same assumed human height.</p>
+<p>Model dimensions are from <code>building-f/model.py</code> at 558d852. Both photos predate the current model. A measured distance between two balcony slabs would provide a better scale.</p>
+</details>
+<a href="https://fedoraproject.org/wiki/FUDCon:Bid_for_PhnomPenh_2015">Fedora conference photo archive</a>
+<script>
+const el = id => document.getElementById(id);
+const horizon = x => 419 + (x - 1100) * (419 - 425.64) / (1100 + 716);
+const f2 = -((1100 - 512) * (-716 - 512) + (419 - 384) * (425.64 - 384));
+const v = 384 - f2 / (horizon(512) - 384);
+function relative(x, b, y) {
+  return (b-y) / (b-horizon(x)) * (v-horizon(x)) / (v-y);
+}
+const rectify = y => (y-210) / (y+4300);
+const intervals = 3 * (rectify(568)-rectify(205)) / (rectify(422)-rectify(210));
+function estimate(stature, shift) {
+  const eye = stature / relative(258,496,427);
+  const base = 491 + shift + (419-491-shift)*(601-270)/(1100-270);
+  const height = y => eye * relative(601,base,y);
+  const floor = (height(175)-height(373))/2;
+  return {base, floor, wing:height(145), underside:floor*intervals, deck:floor*intervals+.34};
+}
+const metres = n => n.toFixed(1)+' m';
+function update() {
+  const h = Number(el('person').value)/100;
+  const s = Number(el('shift').value);
+  const a = estimate(h,s);
+  el('metres').textContent = h.toFixed(2)+' m';
+  el('humanLabel').textContent = '69 px · '+h.toFixed(2)+' m';
+  el('pixels').textContent = (s>0?'+':'')+s+' px';
+  el('ground').setAttribute('d','M270 '+(491+s)+'L601 '+a.base);
+  el('anchor').setAttribute('cy',491+s);
+  el('corner').setAttribute('cy',a.base);
+  el('wingLine').setAttribute('d','M591 145H610 M599 145L601 '+a.base);
+  el('base').textContent = 'y = '+a.base.toFixed(1);
+  el('wingLabel').textContent = 'Solid roof edge · '+metres(a.wing);
+  el('towerLabel').textContent = 'Approx. '+metres(a.underside);
+  el('results').innerHTML = [
+    ['Floor spacing',a.floor,4], ['South wing roof edge',a.wing,12.35],
+    ['Tower roof underside',a.underside,19.46], ['Tower deck (inferred)',a.deck,19.80]
+  ].map(([name,value,model]) => {
+    const pct = Math.round(100*(value/model-1));
+    return '<tr><th scope="row">'+name+'</th><td>'+metres(value)+'</td><td>'+model.toFixed(2)+' m</td><td>'+(pct>0?'+':'')+pct+'%</td></tr>';
+  }).join('');
+  el('range').textContent = 'At this ground line, a 1.60–1.80 m walker gives a tower deck of '+
+    estimate(1.6,s).deck.toFixed(1)+'–'+metres(estimate(1.8,s).deck)+'. This range varies only the person’s height.';
+}
+document.querySelector('form').oninput = update;
+document.querySelector('form').onreset = () => requestAnimationFrame(update);
+update();
+</script>
+</html>

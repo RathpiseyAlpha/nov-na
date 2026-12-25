@@ -31,6 +31,12 @@ The [2011 west view](https://cheapiseth.wordpress.com/category/itc-gci-24/) and 
 
 For the before and after gallery and dimensioned elevations, see [the Blender instructions](../building-f/README.md#reproduce-the-comparison).
 
+### Estimate height from the courtyard walker
+
+Run `python references/gallery.py` with the two reviewed originals in the cache. Open `design/reference/itc-ground/scale-check.html` and expand **Measurements and assumptions** for the pixel coordinates and perspective correction. The page compares against the Blender dimensions at `558d852`. Recheck those constants if the model changes.
+
+The 69-pixel walker in ITC_PP4 supplies the only metric reference. At an assumed 1.70 m, the two balcony intervals average 4.43 m. ITC_PP6 shows roughly five such intervals to the tower roof underside, assuming the window rows repeat at the same spacing. The planter foot is a proxy for the obscured base of the balcony. Vary the ground line and the person's height independently before drawing conclusions. A measured floor interval on site would be a stronger calibration.
+
 ## Check accuracy before baking
 
 - Recapture the west entrance, courtyard corner, both ends, north and east sides. Use an ordinary lens, unstitched originals, straight-on and diagonal views with overlap, and a measured reference such as column spacing. Record camera height, date and direction. Avoid identifiable people and plates.

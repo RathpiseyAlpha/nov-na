@@ -72,7 +72,21 @@ def comparison(photo):
     </section>"""
 
 
-def comparisons(photos):
+def scale_check(photos):
+    # Pixel coordinates are specific to these two reviewed originals.
+    ids = ('25ef72f29aad4b5fa632b99487043e58ab1a2da929841d29f400adb7358d9fd3',
+           'a37306bc14cbf243cf46e3d1b52b854e58526e190f6d5350e9d03baa1cc72d20')
+    files = {p['sha256']: p['file'] for p in photos if p['target'] == 'F'}
+    if not all(key in files for key in ids):
+        return ''
+    html = (HERE / 'scale-check.html').read_text(encoding='utf-8')
+    for key, tag in zip(ids, ('PP4', 'PP6')):
+        html = html.replace('{' + tag + '}', escape(files[key]))
+    (OUT / 'scale-check.html').write_text(html, encoding='utf-8')
+    return '<a href="scale-check.html">Estimate height from the courtyard walker</a>'
+
+
+def comparisons(photos, check):
     views = ['courtyard', 'front', 'wing', 'overview', 'dusk', 'scale']
     for version in ('before', 'after'):
         if not all((OUT / version / (v+'-cycles.png')).exists() for v in views):
@@ -80,7 +94,7 @@ def comparisons(photos):
     html = (HERE / 'building-f.html').read_text(encoding='utf-8')
     if all((OUT/'after'/(name+'-cycles.png')).exists() for name in ('elevation', 'detail')):
         (OUT/'height.html').write_bytes((HERE/'height.html').read_bytes())
-        html = html.replace('<!--height-->', '<a href="height.html">Check heights against a 1.70 m person</a>')
+        html = html.replace('<!--height-->', '<a href="height.html">Check heights against a 1.70 m person</a> ' + check)
     for key in ('courtyard', 'wing', 'west'):
         photo = next((p for p in photos if p.get('camera') == key), None)
         link = ''
@@ -126,7 +140,10 @@ def build():
          (grid(pending) if pending else '<p>All candidates reviewed.</p>'))
     page = '<h1>ITC from the ground</h1>'
     pair = next((p for p in accepted if p.get('camera') == 'courtyard'), None)
-    if comparisons(accepted):
+    check = scale_check(accepted)
+    if check:
+        page += f'<p>{check}</p>'
+    if comparisons(accepted, check):
         page += '<p><a href="building-f.html">Compare Building F before and after</a></p>'
     if pair and (OUT / 'courtyard.png').exists():
         page += comparison(pair)

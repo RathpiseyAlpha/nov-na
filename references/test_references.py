@@ -1,11 +1,14 @@
 """Offline checks for the discovery and review boundary."""
 import io
+from pathlib import Path
+import tempfile
 import unittest
+from unittest.mock import patch
 
 from PIL import Image, UnidentifiedImageError
 
 from collect import candidates, inspect_image
-from gallery import classify
+from gallery import classify, scale_check
 
 
 class GroundReferences(unittest.TestCase):
@@ -44,6 +47,21 @@ class GroundReferences(unittest.TestCase):
     def test_html_is_not_a_photo(self):
         with self.assertRaises(UnidentifiedImageError):
             inspect_image(b'<html>no photo</html>')
+
+    def test_scale_check_requires_both_exact_building_f_originals(self):
+        pair = [
+            dict(target='F', file='court.jpeg', sha256='25ef72f29aad4b5fa632b99487043e58ab1a2da929841d29f400adb7358d9fd3'),
+            dict(target='F', file='tower.jpeg', sha256='a37306bc14cbf243cf46e3d1b52b854e58526e190f6d5350e9d03baa1cc72d20'),
+        ]
+        with tempfile.TemporaryDirectory() as folder, patch('gallery.OUT', Path(folder)):
+            page = Path(folder) / 'scale-check.html'
+            for override in (dict(target='A'), dict(sha256='changed')):
+                self.assertFalse(scale_check([pair[0], dict(pair[1], **override)]))
+                self.assertFalse(page.exists())
+            self.assertIn(page.name, scale_check(pair))
+            html = page.read_text(encoding='utf-8')
+            for p in pair:
+                self.assertIn(f'href="{p["file"]}"', html)
 
 
 if __name__ == '__main__':
