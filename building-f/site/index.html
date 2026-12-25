@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Building F in Blender</title>
+<meta name="claude:search" content="Building F of the Institute of Technology of Cambodia, modelled in Blender with calculated light and shown live in the 3D campus map. Compare it with the first sample, in day and evening light.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="campus/style.css"><link rel="stylesheet" href="view.css">
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/" } }</script>
+</head>
+<body>
+<header class="bar">
+  <h1><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 29 9v14L16 30 3 23V9Z" fill="#1f45ff"/><path d="M16 2 29 9 16 16 3 9Z" fill="#7d95ff"/><path d="M16 16v14l13-7V9Z" fill="#1734c4"/><circle cx="16" cy="9" r="3.4" fill="#ffb800"/></svg>Building F</h1>
+  <p>Blender model, live in the campus map</p>
+</header>
+<main id="app">
+  <canvas id="map" aria-label="3D model of Building F. Drag to move, pinch or use the wheel to zoom, drag with the right button or two fingers to turn."></canvas>
+  <div class="panel" id="panel">
+    <h2>Compare the two models</h2>
+    <div class="seg" role="group" aria-label="Which model"><button type="button" id="new" aria-pressed="true">Blender model</button><button type="button" id="old" aria-pressed="false">First sample</button></div>
+    <div class="views" role="group" aria-label="Views"><button type="button" data-view="front">Front</button><button type="button" data-view="east">East side</button><button type="button" data-view="roof">Roof</button><button type="button" data-view="campus">Campus</button></div>
+    <div class="nums" id="nums"></div>
+    <button type="button" id="more">What is measured, what is assumed</button>
+  </div>
+  <div class="ctl ne"><div class="set row"><button id="light" type="button" aria-label="Evening light"></button><button id="goal" type="button" aria-pressed="false" aria-label="Show as the destination"></button></div></div>
+  <div class="ctl se"><div class="set"><button id="in" type="button" aria-label="Zoom in"></button><button id="out" type="button" aria-label="Zoom out"></button></div></div>
+  <p class="credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>
+  <div id="wait"><b>Opening Building F</b><span>The model loads once, then turns freely.</span></div>
+</main>
+<dialog id="about" aria-labelledby="aboutTitle"><div class="about">
+  <header><h2 id="aboutTitle">What is measured, what is assumed</h2><button class="ghost" id="close" type="button" aria-label="Close"></button></header>
+  <div class="two">
+    <div><h3>Measured</h3><ul><li>Roof shapes: Esri satellite picture of 4 April 2026.</li><li>Floors, ledges, windows and the ring of ten fins: two drone photos in ITC’s 2024 booklets.</li><li>Heights worked out from the photos: floors about 4 m, tower roof about 15.5 m.</li></ul></div>
+    <div><h3>Assumed</h3><ul><li>The ground floor and the west entrance. No photo shows them.</li><li>The south wing: two floors, and its windows.</li><li>The north side, and the doors along the corridors.</li><li>The curved step on the east side.</li></ul></div>
+    <div><h3>Different from the campus picture</h3><ul><li>The tower has four floors, not five.</li><li>Roofs are clay tiles, not white.</li><li>The east side has deep ledges and single windows.</li></ul></div>
+    <div><h3>Photos that would settle it</h3><ul><li>The west entrance, from the garden.</li><li>The south wing, from the main road side.</li><li>The north side, near the canteen.</li></ul></div>
+  </div>
+  <p>The photos were used for looking and measuring only. No photo is part of the model. Rooms inside are not modelled.</p>
+</div></dialog>
+<script type="module" src="view.js"></script>
+</body>
+</html>

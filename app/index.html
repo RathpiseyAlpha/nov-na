@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NovNa</title>
+<meta name="claude:search" content="Front page of a 3D guide to many large places, for people who visit one for the first time: campuses, hospitals, markets, museums and stations. Search for a place or for something inside it, such as food, toilets or parking, and its 3D map opens with the walking route drawn in blue. English and Khmer, day and evening light.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="landing.css">
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/" } }</script>
+</head>
+<body>
+<div id="front">
+  <section class="hero" id="top">
+    <div class="stage" id="stage" aria-hidden="true"></div>
+    <header class="top"><a class="brand" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 29 9v14L16 30 3 23V9Z" fill="#1f45ff"/><path d="M16 2 29 9 16 16 3 9Z" fill="#7d95ff"/><path d="M16 16v14l13-7V9Z" fill="#1734c4"/><circle cx="16" cy="9" r="3.4" fill="#ffb800"/></svg><span data-name>NovNa</span><span lang="km" class="also">នៅណា</span></a>
+      <nav><a href="#places" data-w="places">Places</a><a href="#how" data-w="how">How it works</a><button type="button" id="tongue">ខ្មែរ</button></nav></header>
+    <div class="ask">
+      <h1 data-w="title">Know the way before you arrive</h1>
+      <p class="lead" data-w="lead">A 3D guide to large places that are new to you: campuses, hospitals, markets, museums and stations. Nothing to install.</p>
+      <div class="finder" id="finder">
+        <label for="find-any" data-w="search">Where do you want to go?</label>
+        <div class="line"><span id="glass"></span><input id="find-any" type="text" role="combobox" aria-expanded="false" aria-controls="found" aria-autocomplete="list" autocomplete="off" spellcheck="false" enterkeyhint="go"><button type="button" id="wipe" hidden></button></div>
+        <div class="found" id="foundbox" hidden><ul role="listbox" id="found"></ul><p id="nothing" role="status" hidden></p></div>
+      </div>
+      <div class="nowopen" id="nowopen"></div>
+    </div>
+  </section>
+  <main>
+    <section class="band" id="places"></section>
+    <section class="band deep" id="how"><h2 data-w="steps">From the street to the right door</h2><ol class="walk" id="walkthrough"></ol></section>
+  </main>
+  <footer class="band deep foot"><p data-w="now">The maps show the outside of buildings. Rooms are not on them yet.</p><p data-w="town">The town in the pictures is an example, not a real place.</p><div id="sources"></div></footer>
+</div>
+<div id="app" hidden></div>
+<div id="opening" hidden role="status"><div class="stage"></div><div class="say"><b></b><span></span><i class="bar"><i></i></i><div class="acts" hidden><button type="button" class="btn main" id="retry"></button><button type="button" class="btn" id="leave"></button></div></div></div>
+<script type="module" src="landing.js"></script>
+</body>
+</html>

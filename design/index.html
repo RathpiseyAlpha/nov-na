@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Campus Guide design</title>
+<meta name="claude:search" content="Design proposal and design system for a 3D campus map that guides new students to buildings, rooms, food and toilets. A live 3D model of the Institute of Technology of Cambodia with search, walking steps, floors, day and evening light, in English and Khmer. Below it: which 3D technology to use, colours, type, map parts and next steps. Like a small Google Earth for one campus.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/" } }</script>
+</head>
+<body>
+<header class="bar">
+  <h1><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 29 9v14L16 30 3 23V9Z" fill="#1f45ff"/><path d="M16 2 29 9 16 16 3 9Z" fill="#7d95ff"/><path d="M16 16v14l13-7V9Z" fill="#1734c4"/><circle cx="16" cy="9" r="3.4" fill="#ffb800"/></svg>Campus Guide</h1>
+  <p>Design proposal with a live sample of ITC</p>
+  <nav aria-label="Sections"><a href="#use">What to build with</a><a href="#look">Quality</a><a class="keep" href="#style">Design system</a><a href="#check">What is needed</a></nav>
+</header>
+
+<main>
+<section id="app" aria-label="Live 3D map of the campus">
+  <canvas id="map" aria-label="3D model of the campus. Use the search box and the steps to move around it."></canvas>
+  <div id="plan" hidden></div>
+  <div id="pins"></div>
+  <div id="tip" hidden></div>
+  <div class="panel" id="panel">
+    <div class="field"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.300-4.300"/></svg><input id="q" type="text" autocomplete="off" spellcheck="false" placeholder="Where do you want to go?"><button class="ghost" id="clear" type="button" data-i="x" hidden></button><button class="ghost" id="lang" type="button">ខ្មែរ</button></div>
+    <div id="find" hidden style="display:grid;gap:10px"><div class="chips" id="kinds"></div><ul class="rows" id="list" style="list-style:none"></ul><p class="hint" id="note" hidden></p></div>
+    <div class="trip" id="trip" hidden>
+      <div class="from"><label id="fromLabel" for="from">Start from</label><select id="from"></select></div>
+      <p class="sum"><b id="time"></b><span id="dist"></span></p>
+      <div class="step-nav"><button id="prev" type="button" data-i="back"></button><button id="next" type="button" data-i="next"></button></div>
+      <p class="hint" id="trouble" hidden></p>
+      <ol class="steps" id="steps"></ol>
+      <p class="hint made" id="made" hidden></p>
+      <div class="acts" id="acts"><button class="btn main" id="walk" type="button">Preview the walk</button><button class="btn" id="whole" type="button">Whole route</button></div>
+    </div>
+  </div>
+  <div class="ctl ne only3d"><div class="set row"><button id="light" type="button"></button><button id="city" type="button" aria-pressed="false"></button></div></div>
+  <div class="ctl fl only3d"><div class="set" id="floors" role="group" aria-label="Floors" hidden></div></div>
+  <div id="wheel" hidden>Click the map first, or hold Ctrl, to zoom</div>
+  <div class="ctl se only3d"><div class="set"><button id="flat" type="button" aria-label="Switch between 2D and 3D">2D</button><button id="north" type="button" aria-label="Turn north to the top"><svg viewBox="0 0 26 26" id="needle" aria-hidden="true"><path d="M13 2 18 13H8Z" fill="#d8352a"/><path d="M13 24 8 13h10Z" fill="currentColor" opacity=".45"/></svg></button></div><div class="set" id="zoom"><button id="in" type="button" aria-label="Zoom in" data-i="plus"></button><button id="outz" type="button" aria-label="Zoom out" data-i="minus"></button></div></div>
+  <p class="credit">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></p>
+  <div id="wait"><b>Building the campus</b><span>The 3D model is drawn on your device.</span></div>
+</section>
+
+<section class="band" id="use">
+  <div class="head"><h2>Build our own model with Three.js, not a map service</h2>
+  <p>The campus is about 380 by 195 metres. That is small enough to model every building properly and still run on a normal phone. Google Earth cannot do this for us: at ITC it shows a flat photo on the ground, with no 3D buildings.</p></div>
+  <table>
+    <thead><tr><th>Option</th><th>How ITC would look</th><th>Floors and rooms</th><th>On a phone</th><th>Use it for</th></tr></thead>
+    <tbody id="options"></tbody>
+  </table>
+  <div class="sub"><h3>The full set of tools</h3>
+  <dl class="stack-list">
+    <div><dt>Blender for the models</dt><dd>Free and widely used. Each building is one file. Its light and shade are calculated in Blender and saved into the model.</dd></div>
+    <div><dt>glTF files, compressed</dt><dd>The standard 3D format for the web. Meshopt and KTX2 compression keep each building small.</dd></div>
+    <div><dt>Three.js 0.186 with WebGL 2</dt><dd>Works on today’s phones and laptops. WebGPU is the newer engine; we switch only if tests on students’ phones show it is faster.</dd></div>
+    <div><dt>React, TypeScript and Vite</dt><dd>For the search, route card and pages: the same tools as Linear Algebra Studio.</dd></div>
+    <div><dt>One data file per place</dt><dd>Buildings, rooms, doors and paths are data, not code. A second campus or a hospital is a new file, not a new app.</dd></div>
+    <div><dt>Works without internet</dt><dd>After the first visit the map stays on the phone. No server is needed at the start; a small one comes later, for staff to edit rooms and closed paths.</dd></div>
+  </dl></div>
+</section>
+
+<section class="band deep" id="look">
+  <div class="head"><h2>Where the high quality comes from</h2>
+  <p>Not from a stronger graphics card. It comes from real proportions, light that is prepared before the page opens, and small things that give scale. These four pictures are the same corner of the campus: Buildings F and G.</p></div>
+  <div class="shots">
+    <figure><canvas id="s1" role="img" aria-label="Plain blocks"></canvas><figcaption><b>Plain blocks</b>What most map services give: the outline, pulled up.</figcaption></figure>
+    <figure><canvas id="s2" role="img" aria-label="Buildings with real shapes"></canvas><figcaption><b>Real shapes</b>Floor lines, window bays, curved and sloped roofs, the round tower.</figcaption></figure>
+    <figure><canvas id="s3" role="img" aria-label="Buildings with sunlight and shade"></canvas><figcaption><b>Light and ground</b>A low afternoon sun, soft shade where walls meet the ground, real paving and parking bays.</figcaption></figure>
+    <figure><canvas id="s4" role="img" aria-label="Buildings with trees and vehicles"></canvas><figcaption><b>Life</b>528 trees that follow the tree cover in the satellite picture, then motorcycles, cars and roof letters.</figcaption></figure>
+  </div>
+  <div class="sub"><h3>Limits that keep it smooth on phones</h3>
+  <div class="budget"><p><b>150</b><span>separate things drawn per picture, at most. This sample uses fewer than 100.</span></p><p><b>500,000</b><span>triangles on a phone, at most. This sample uses about 600,000; the app will use simpler trees far away.</span></p><p><b>5 MB</b><span>first download. Rooms load only when a floor is opened.</span></p><p><b>0</b><span>drawing while nothing moves, so the battery lasts.</span></p></div></div>
+</section>
+
+<section class="band" id="style">
+  <div class="head"><h2>Campus in colour, city in grey</h2>
+  <p>Taken from ITC’s own campus picture. Grey streets tell you where you are without asking for attention. The campus keeps its real colours, a little quieter. Only two colours are at full strength, and each has one meaning.</p></div>
+  <div class="big"><div style="background:#1f45ff;color:#fff"><b>Blue is the way</b><span>The route, your position and the main button. Nothing on the campus model is this blue.</span></div><div style="background:#ffb800;color:#14262d"><b>Yellow is the place</b><span>Your destination: the whole building, its name and the room floor turn yellow.</span></div></div>
+  <div class="sub"><h3>Model colours, based on the satellite picture</h3><div class="swatches" id="paint"></div></div>
+  <div class="sub"><h3>Interface colours</h3><div class="swatches" id="ui"></div></div>
+  <div class="sub two-col"><div><h3>One typeface for Khmer and English</h3><p style="color:var(--soft)">Kantumruy Pro is drawn for both scripts, so mixed lines keep one weight and height. Free to use.</p></div>
+  <div class="type"><div><small>Title, 28 bold</small><span style="font-size:28px;font-weight:700;line-height:1.35"><span style="white-space:nowrap">បន្ទប់ H-203</span> · <span style="white-space:nowrap">Room H-203</span></span></div><div><small>Step, 16 semibold</small><span style="font-weight:600">បត់ស្ដាំនៅអគារ F · Turn right at Building F</span></div><div><small>Text, 16</small><span>ដើរត្រង់ ៧០ ម៉ែត្រ · Go straight for 70 m</span></div><div><small>Label, 14 semibold</small><span style="font-size:14px;font-weight:600">អាហារដ្ឋាន · Canteen</span></div></div></div>
+  <div class="sub"><h3>Four views, one camera</h3>
+  <div class="shots"><figure><canvas id="v1" role="img" aria-label="Campus view"></canvas><figcaption><b>Campus</b>The start. Tilt about 50°. Roof letters turn to face you.</figcaption></figure><figure><canvas id="v2" role="img" aria-label="Building view"></canvas><figcaption><b>Building</b>Shows the side you arrive at, with its neighbours.</figcaption></figure><figure><canvas id="v3" role="img" aria-label="Floor view"></canvas><figcaption><b>Floor</b>The floors above lift away. Walls are cut at 1.5 m so rooms stay visible.</figcaption></figure><figure><canvas id="v4" role="img" aria-label="Flat view from above"></canvas><figcaption><b>2D</b>Straight down with the buildings level, for people who prefer a flat map.</figcaption></figure></div></div>
+  <div class="sub"><h3>Two lights</h3><div class="shots two"><figure><canvas id="d1" role="img" aria-label="Campus by day"></canvas><figcaption><b>Day</b>Sun from the south-west, so shade falls to the right and fronts stay bright.</figcaption></figure><figure><canvas id="d2" role="img" aria-label="Campus in the evening"></canvas><figcaption><b>Evening</b>Lit windows and path lamps. It is also the dark theme, easier on the eyes for evening classes.</figcaption></figure></div></div>
+</section>
+
+<section class="band haze" id="parts">
+  <div class="head"><h2>Map parts and their states</h2><p>Every button works by touch, mouse and keyboard, and no state depends on colour alone. The touch area of every button is at least 44 pixels.</p></div>
+  <div class="parts" id="partlist"></div>
+</section>
+
+<section class="band" id="check">
+  <div class="head"><h2>The rooms are the hard part, not the 3D</h2><p>The outside can be finished from pictures. Inside, there is no public plan, so real guidance to a room needs information only ITC has.</p></div>
+  <div class="two-col">
+    <div><h3>What is needed from ITC</h3><ul class="checks" id="needs"></ul></div>
+    <div><h3>What this sample assumes</h3><ul class="checks" id="assume"></ul></div>
+  </div>
+  <div class="sub"><h3>Order of work</h3><ul class="checks" id="plan-of-work"></ul></div>
+  <footer class="sub"><p>Outlines, paths and streets: © OpenStreetMap contributors (ODbL). Trees, roofs, courts and parking measured from Esri World Imagery taken on 4 April 2026. Esri allows tracing by hand, but trees found by software are for non-commercial use, so a public app needs them traced again or taken from a drone picture. Names from the ITC master plan, December 2022. Icons: Lucide. The grey houses are simplified and only for background.</p></footer>
+</section>
+</main>
+
+<script type="module" src="app.js"></script>
+<script type="module">
+import { icon } from './icons.js';
+{
+  const E = (id) => document.getElementById(id), row = (k, c) => c.map((x, i) => `<td${i ? ` data-l="${k[i]}"` : ''}>${x}</td>`).join('');
+  const K = ['Option', 'How ITC would look', 'Floors and rooms', 'On a phone', 'Use it for'];
+  E('options').innerHTML = [
+    ['Three.js + Blender', 'This sample, then finer models with prepared light', 'Yes, as detailed as our plans', 'Good; works offline', 'The app'],
+    ['MapLibre or Mapbox', 'Plain blocks and many streets we do not need', 'Possible, basic', 'Good', 'Later, if we cover a whole city'],
+    ['Google Earth or Maps', 'A flat photo, no 3D buildings here', 'No', 'Needs internet', 'Looking and checking. Its terms do not allow tracing it into another map'],
+    ['Mappedin (hosted)', 'Clean, but in their style', 'Yes, with a ready editor', 'Good', 'A quick trial; your own maps need a paid plan'],
+    ['Unreal Engine, streamed', 'The most realistic', 'Yes', 'Heavy: it is live video from a graphics server', 'A film about the campus'],
+    ['Drone scan', 'Like a photo, but rough close up', 'No', 'Very large download', 'Measuring roofs and walls for Blender'],
+  ].map((r, i) => `<tr${i ? '' : ' class="pick"'}>${row(K, r)}</tr>`).join('');
+  const sw = (l) => l.map(([n, c, d]) => `<div><i style="background:${c}"></i><b>${n}</b>${d}</div>`).join('');
+  E('paint').innerHTML = sw([['Plaster', '#f3f1ec', 'walls'], ['Red metal', '#c8645f', 'A, canteen'], ['Rust', '#9d5a45', 'C, D'], ['Terrace', '#d3a081', 'F, H'], ['Pale blue', '#bcd0e4', 'J, K'], ['Steel', '#a9afb1', 'G'], ['Lawn', '#9cb07a', 'gardens'], ['Leaf', '#6f8a50', 'four shades'], ['Paving', '#e3ddd1', 'courts'], ['Asphalt', '#8b8f90', 'campus roads'], ['City', '#dfe0dc', 'everything outside']]);
+  E('ui').innerHTML = sw([['Ink', 'var(--ink)', 'text'], ['Soft ink', 'var(--soft)', 'second lines'], ['Card', 'var(--card)', 'panels'], ['Sunk', 'var(--sunk)', 'fields, chosen step'], ['Line', 'var(--line)', 'borders'], ['Haze', 'var(--haze)', 'sky, bands'], ['Food', 'var(--food)', 'pin'], ['Toilets', 'var(--toilet)', 'pin'], ['Offices', 'var(--office)', 'pin'], ['Parking', 'var(--parking)', 'pin'], ['Sport', 'var(--sport)', 'pin'], ['Closed', 'var(--closed)', 'only for closed']]);
+  const pin = (k, l) => `<span class="pin"><i style="--k:var(--${k})">${icon(k)}</i><span>${l}</span></span>`, st = (h, l) => `<div class="state">${h}<span>${l}</span></div>`;
+  const bld = (f, r, o = '') => `<svg width="62" height="50" viewBox="0 0 62 50" aria-hidden="true"${o}><path d="M2 18 32 8l28 10-30 12Z" fill="${r}"/><path d="M2 18v18l28 12V30Z" fill="${f}"/><path d="M60 18v18L30 48V30Z" fill="${f}" /><path d="M60 18v18L30 48V30Z" fill="#14262d" opacity=".16"/><path d="M6 25l20 8v4L6 29ZM6 32l20 8v4L6 36Z" fill="#14262d" opacity=".45"/></svg>`;
+  E('partlist').innerHTML = [
+    ['Route line', 'White edge, arrows in walking direction. Trees never cover it. Behind a building it shows through faintly. A closed part is dashed red, with a sign.', `<svg class="wide" viewBox="0 0 300 96" role="img" aria-label="Route line in three states: open, behind a building, closed"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M14 26H286" stroke="#fff" stroke-width="16"/><path d="M14 26H286" stroke="#1f45ff" stroke-width="10"/><path d="M60 22l4 4-4 4M120 22l4 4-4 4M260 22l4 4-4 4" stroke="#fff" stroke-width="2.400"/></g><rect x="154" y="8" width="72" height="36" rx="3" fill="#f3f1ec"/><path d="M154 26h72" stroke="#1f45ff" stroke-width="10" opacity=".34"/><path d="M14 72h272" stroke="#fff" stroke-width="14" stroke-linecap="round"/><path d="M16 72h268" stroke="#c0342b" stroke-width="7" stroke-dasharray="12 9"/><circle cx="150" cy="72" r="13" fill="#c0342b" stroke="#fff" stroke-width="3"/><path d="M143.500 72h13" stroke="#fff" stroke-width="4"/></svg>`],
+    ['Building', 'The letter is painted on the roof, so it is part of the model and not one more label.', st(bld('#f3f1ec', '#e9e5dc'), 'Normal') + st(bld('#dfe5ff', '#ccd6ff'), 'Pointed at') + st(bld('#ffb800', '#ffcb45'), 'Destination') + st(bld('#c9cccb', '#d9dbd9'), 'Closed')],
+    ['Place pins', 'An icon always; the name appears when there is room or when you pick that kind. Pins hide before they overlap.', pin('food', 'ITC Canteen') + pin('toilet', 'Toilets') + pin('office', 'eLearning Center') + pin('parking', 'East car park') + pin('gate', 'Main entrance')],
+    ['Destination', 'The largest label on the map. It stays above the building from every angle.', `<span class="pin goal"><span>Room H-203</span></span><span class="pin goal"><span lang="km">បន្ទប់ H-203</span></span>`],
+    ['Floor switch', 'Only for buildings with a floor plan. On a computer it stands like the buttons in a lift; on a phone it lies in one row.', `<div class="set" style="grid-auto-flow:column;color:var(--ink)">${['G', '1', '2', '3'].map((f) => `<button type="button" tabindex="-1" aria-hidden="true" ${f === '2' ? 'aria-pressed="true"' : ''} style="border:0">${f}</button>`).join('')}</div>`],
+    ['You are here', 'A blue dot with a slow ring. Set by scanning a QR sign or choosing an entrance; never guessed.', `<svg width="96" height="64" viewBox="0 0 96 64" aria-hidden="true"><ellipse cx="48" cy="32" rx="38" ry="24" fill="#1f45ff" opacity=".18"/><circle cx="48" cy="32" r="14" fill="#fff"/><circle cx="48" cy="32" r="10" fill="#1f45ff"/></svg>`],
+    ['Steps', 'Turn at a building people can see, not “after 70 metres”. One step fills the sheet on a phone; the list shows on a computer.', `<div style="display:grid;gap:8px;width:100%;max-width:280px"><div style="display:grid;grid-template-columns:32px 1fr;gap:10px;align-items:center;background:#fff;border-radius:10px;padding:8px;font-weight:600;font-size:15px;line-height:1.35"><i style="width:32px;height:32px;border-radius:10px;background:#1f45ff;color:#fff;display:grid;place-items:center">${icon('right')}</i>Turn right at Building F, then walk 65 m</div></div>`],
+    ['No route', 'Says what happened and what to try. The map still shows the place.', `<div style="background:#fff;border-radius:10px;padding:10px 14px;font-size:15px;line-height:1.4;max-width:280px"><b>No open path to this place.</b><br>Try another entrance.</div>`],
+    ['Movement', 'The same gestures as Google Earth: drag to move, pinch or wheel to zoom, right-drag or two fingers to turn. The camera flies for about one second and can be stopped by touching the map. Route arrows rest after 9 seconds. With “reduce motion” on, views change at once.', `<svg class="wide" viewBox="0 0 260 90" role="img" aria-label="Camera speed: slow start, fast middle, slow end" style="max-width:260px"><path d="M14 76H246M14 76V10" stroke="#14262d" stroke-opacity=".3" stroke-width="2"/><path d="M14 76C110 76 140 14 246 14" fill="none" stroke="#1f45ff" stroke-width="5" stroke-linecap="round"/><text x="246" y="88" font-size="12" text-anchor="end" fill="#14262d">0.95 s</text></svg>`],
+  ].map(([h, p, d]) => `<div class="part"><div class="demo">${d}</div><div><h3>${h}</h3><p>${p}</p></div></div>`).join('');
+  const li = (l) => l.map(([b, s]) => `<li><b>${b}</b><span>${s}</span></li>`).join('');
+  E('needs').innerHTML = li([['Floor plans', 'For each building: plans, or clear photos of the evacuation maps on the walls.'], ['Room list', 'Room numbers, offices and departments, with their floor.'], ['Photos', 'Four sides of every building, taken in daylight.'], ['One walk', 'A walk around the campus to mark real doors, stairs, lifts, ramps and paths that are locked at night.'], ['Permission', 'ITC’s agreement to publish indoor plans, and which rooms must stay off the map.']]);
+  E('assume').innerHTML = li([['Library and Building L', 'Left out, because they are future plans. They can be added later as “planned”.'], ['Buildings C and D', 'C is north and D is south, as in the 2022 plan and Google Earth. The campus picture shows them the other way round.'], ['Floors', 'Building H has 4 on the map. The others are counted from the campus picture: I and J 8, F and K 4, A, B and E 3.'], ['La Cantine', 'On the 2022 plan, but the 2026 satellite picture shows only trees there, so it is left out.'], ['Doors and rooms', 'Doors are not known, so routes end at the nearest side of a building. The rooms in Building H are invented to show the idea.']]);
+  E('plan-of-work').innerHTML = li([['Outside', 'All buildings in Blender from photos, real doors and paths, search in Khmer and English. Useful to new students on its own.'], ['Building H inside', 'One building with its real rooms, tested with students who have never been there.'], ['QR signs', 'A sign at each entrance and floor sets “you are here”. GPS cannot tell floors apart and is weak indoors.'], ['All buildings', 'The rest of the rooms, step-free routes, and an editing page for staff.']]);
+}
+</script>
+</body>
+</html>

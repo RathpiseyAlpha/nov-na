@@ -1,0 +1,37 @@
+/* Building F viewer. Colours, type and controls come from the campus design system (campus/style.css). */
+#app { height: calc(100dvh - 52px); min-height: 0; }
+body { overflow: hidden; }
+.panel h2 { font-size: 20px; line-height: 1.3; font-weight: 700; padding: 4px 4px 0; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--sunk); border-radius: 12px; padding: 3px; }
+.seg button { min-height: 44px; border: 0; border-radius: 10px; background: none; font-size: 15px; font-weight: 600; cursor: pointer; padding-inline: 8px; }
+.seg button[aria-pressed=true] { background: var(--ink); color: var(--page); }
+.seg button[aria-pressed=false]:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.views { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.views button { min-height: 44px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); font-size: 15px; font-weight: 500; cursor: pointer; }
+.views button:hover { background: var(--sunk); }
+.nums { display: flex; justify-content: space-between; gap: 8px; padding-inline: 4px; font-size: 13px; color: var(--soft); }
+.nums b { display: block; font-size: 17px; line-height: 1.3; color: var(--ink); font-weight: 700; }
+#more { justify-self: start; border: 0; background: none; color: var(--route); font-size: 15px; font-weight: 600; min-height: 44px; padding-inline: 4px; cursor: pointer; text-align: start; }
+.credit { right: auto; left: 16px; }
+dialog { border: 0; padding: 0; border-radius: 18px; background: var(--card); color: var(--ink); box-shadow: var(--shadow); width: min(760px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; }
+dialog::backdrop { background: rgb(15 42 49 / .55); }
+.about { padding: 24px; display: grid; gap: 18px; }
+.about header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.about h2 { font-size: 24px; line-height: 1.25; }
+.about h3 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+.about ul { padding-inline-start: 20px; display: grid; gap: 4px; font-size: 15px; line-height: 1.5; }
+.about .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 32px; }
+.about p { font-size: 14px; color: var(--soft); }
+#wait[hidden] { display: none; }
+@media (max-width: 767px) {
+  .bar p { display: none; }
+  .panel { left: 0; right: 0; top: auto; bottom: 0; width: auto; border-radius: 18px 18px 0 0; gap: 8px; padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+  .panel h2, .nums { display: none; }
+  .views { grid-template-columns: repeat(4, minmax(0, 1fr)); } .views button { font-size: 14px; padding-inline: 2px; }
+  #more { min-height: 40px; }
+  .credit { right: auto; left: 8px; top: 8px; bottom: auto; }
+  .ctl.ne { right: 12px; top: 12px; } .ctl.se { right: 12px; bottom: calc(var(--sheet, 220px) + 12px); }
+  .set.row button span { display: none; }
+  .about .two { grid-template-columns: minmax(0, 1fr); } .about { padding: 18px; }
+}
+@media (max-width: 767px) and (max-height: 620px) { #more { display: none; } }

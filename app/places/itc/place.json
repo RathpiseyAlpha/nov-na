@@ -1,0 +1,23 @@
+{
+  "kind": "campus",
+  "short": "ITC",
+  "name": {
+    "en": "Institute of Technology of Cambodia",
+    "km": "វិទ្យាស្ថានបច្ចេកវិទ្យាកម្ពុជា"
+  },
+  "city": {
+    "en": "Phnom Penh, Cambodia",
+    "km": "ភ្នំពេញ កម្ពុជា"
+  },
+  "start": "main",
+  "models": [
+    {
+      "building": "F",
+      "path": "f/"
+    }
+  ],
+  "credit": {
+    "en": "Outlines, paths and streets: © OpenStreetMap contributors. Trees, roofs and parking measured from Esri World Imagery, picture of 4 April 2026.",
+    "km": "រាងអគារ ផ្លូវដើរ និងផ្លូវថ្នល់៖ © OpenStreetMap contributors។ ដើមឈើ ដំបូល និងចំណត វាស់ពី Esri World Imagery រូបភាពថ្ងៃទី ៤ មេសា ២០២៦។"
+  }
+}

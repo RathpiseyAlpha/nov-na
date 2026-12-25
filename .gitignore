@@ -1,0 +1,7 @@
+# Blender itself (about 880 MB, from blender.org)
+tools/blender/
+# ITC's own pictures and the satellite pictures: for looking and measuring only, never shared
+design/reference/
+design/data/satellite.py
+*.blend1
+__pycache__/
