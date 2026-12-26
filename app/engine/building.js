@@ -89,3 +89,18 @@ export async function addGround(model, place, g, edge, { small = false, light: f
   async function setLight(name) { light = name; if (!pics[name]) { pics[name] = await load(name); if (light !== name) return; } gm.lightMap = pics[name]; gm.lightMapIntensity = Math.PI * SCALE[name] * YARD[name]; model.draw(); }
   return { setLight, setGoal() {}, show(v) { mesh.visible = v; model.draw(); }, mesh };
 }
+
+// What stands in front of the main building: gate, monument, garden, trees and parked cars (../main-entrance). The map lights it.
+// The simple trees, cars and wall there stay until everything has loaded. f: the record in place.json
+export async function addFront(model, place, f, { light: first = 'day' } = {}) {
+  const { MeshoptDecoder } = await import('three/addons/libs/meshopt_decoder.module.js');
+  const { scene } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(place + f.path), parts = {};
+  scene.traverse((o) => { if (o.isMesh) { parts[o.material.name] = o; o.castShadow = o.receiveShadow = true; } });
+  for (const k of ['signs', 'crest', 'grounds', 'canopy', 'people']) if (!parts[k]) throw new Error('missing part ' + k);
+  const leaves = parts.canopy; leaves.renderOrder = 3;                      // trees never hide the route: see the stencil note in model.js
+  Object.assign(leaves.material, { stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc });
+  model.list[0].group.parent.add(scene); model.replaceForecourt(leaves);
+  function setLight(name) { parts.signs.material.emissive.setScalar(name === 'evening' ? .045 : 0); model.renderer.shadowMap.needsUpdate = true; model.draw(); }
+  setLight(first);
+  return { setLight, setGoal() {}, show(v) { scene.visible = v; model.draw(); } };
+}

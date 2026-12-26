@@ -3,6 +3,7 @@
 Usage: python build.py <campus osm json> <city osm json> <folder with campus.png and city.png> <out.json> [check.png]
 
 Grid: metres, x east, y north, turned 7 degrees so Building A is level.
+The garden, paths, trees and door at the main entrance of ITC were corrected afterwards in campus.json (see ../../main-entrance): a new run must add them again.
 Footprints, paths and streets: OpenStreetMap contributors (ODbL). Hand corrections (marked HAND) were read from the
 satellite picture of 4 April 2026 and from the institute's 2022 master plan. Trees are detected from the same picture.
 """

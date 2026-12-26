@@ -105,13 +105,14 @@ export function makePaths(data) {
 
   function route(from, dest) {
     const goals = new Set();
-    if (dest.door) { const q = nearestFree(...dest.door); goals.add(at(...q)); }
+    const door = dest.door || dest.building?.door;
+    if (door) { const q = nearestFree(...door); goals.add(at(...q)); }
     else if (dest.shape) each(dest.shape, (x, y) => { if (cost[at(x, y)] > 0 && toPolygon(x, y, dest.shape) < 1.8) goals.add(at(x, y)); }, 3);
     else goals.add(at(...nearestFree(...dest.p)));
     const raw = walk(from, goals);
     if (!raw) return null;
     raw[0] = from;
-    if (dest.door) raw.push(dest.door);
+    if (door) raw.push(door);
     // smooth as much as possible without cutting through a closed square
     const clear = (p) => p.every((b, i) => {
       if (!i) return true;

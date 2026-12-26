@@ -7,10 +7,10 @@
 import * as THREE from 'three';
 import { createModel } from '../engine/model.js';
 import { makePaths } from '../engine/path.js';
-import { addBuilding, addGround } from '../engine/building.js';
+import { addBuilding, addFront, addGround } from '../engine/building.js';
 const base = '../places/itc/', data = await (await fetch(base + 'campus.json')).json(), place = await (await fetch(base + 'place.json')).json();
 await document.fonts.load('700 40px "Kantumruy Pro"', 'A');
-const model = createModel(document.getElementById('c'), data, { reduced: true }), done = await Promise.all([addGround(model, base, place.ground, data.campus), ...place.models.map((m) => addBuilding(model, base, m).then((b) => Object.assign(b, { id: m.building })))]);
+const model = createModel(document.getElementById('c'), data, { reduced: true }), done = await Promise.all([addGround(model, base, place.ground, data.campus), addFront(model, base, place.front), ...place.models.map((m) => addBuilding(model, base, m).then((b) => Object.assign(b, { id: m.building })))]);
 const paths = makePaths(data), spot = (id) => { const b = data.buildings.find((x) => x.id === id); return b ? { id, building: b, shape: b.p } : data.places.find((x) => x.id === id); };
 let route = null;
 window.shoot = async ({ w, h, pad, light, from, to, view, line }) => {

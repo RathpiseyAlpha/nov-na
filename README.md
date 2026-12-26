@@ -23,7 +23,9 @@ Then open http://127.0.0.1:8795
 | `town/` | The example town on the front page, made in Blender |
 | `building-f/` | ITC's Building F, the first building modelled in detail in Blender |
 | `building-b/`, `building-j/` | ITC's Buildings B and J in Blender |
+| `main-entrance/` | ITC's main gate, monument, landing and garden in front of Building A, in Blender |
 | `buildings/` | ITC's Building A, Building I and the Main Conference Hall (G), measured from satellite and ground pictures and made in Blender |
+| [`references/`](references/README.md) | Collect and review ground photos locally and compare Building F with Blender |
 | `design/` | The first design sample, kept as a record. Its rooms in Building H are invented |
 
 The Blender scripts expect Blender 4.5 in `tools/blender/`, which is not in this repository.

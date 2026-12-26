@@ -1,5 +1,7 @@
 # Building B · ITC Phnom Penh
 
+The map shows this building through `../buildings/b.py`, which reads the Blender file and adds calculated light. The web export described below (`app/places/itc/b/building-b.glb`) is not used by the map.
+
 The editable `building-b.blend` combines the courtyard screen on the south and the classroom windows along the north lane. Collection 01 is the hidden NovNa baseline from c1565dd. Collection 02 contains the combined building. The other collections provide context and two 1.70 m scale figures.
 
 ## Export to NovNa

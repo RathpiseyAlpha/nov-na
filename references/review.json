@@ -1,0 +1,114 @@
+{
+  "25ef72f29aad4b5fa632b99487043e58ab1a2da929841d29f400adb7358d9fd3": {
+    "target": "F",
+    "view": "South courtyard",
+    "note": "Look for the open stair on the left, steps, horizontal rails and two upper walkways on the right.",
+    "camera": "courtyard"
+  },
+  "a37306bc14cbf243cf46e3d1b52b854e58526e190f6d5350e9d03baa1cc72d20": {
+    "target": "F",
+    "view": "South wing and tower",
+    "note": "Four rows of narrow windows rise above the open base on the angled return. The end wall carries a sign. Verify both on site.",
+    "camera": "wing"
+  },
+  "eec1340342bcb1bd5f3caf2b4bf1005a7c15690a3309718c79f4771fd1d7defd": {
+    "target": "F",
+    "view": "West forecourt in 2011",
+    "note": "Historical wide view. The green glass differs from the later panel layout. Perspective and colours look processed.",
+    "camera": "west"
+  },
+  "aa4abac82809a03389ad05ca69098d640b27ad80cc06898c50b580a7d231cf9c": {
+    "target": "A",
+    "view": "South entrance",
+    "note": "Approach, central canopy, glazing and spacing of the columns."
+  },
+  "3f5f8be934287f37afc7344eae9ee5da9475f09b904ad582e974d575466e3cc3": {
+    "target": "A",
+    "view": "Entrance from the drive",
+    "note": "Open ground floor, stairs and entrance sign."
+  },
+  "0b5606048ce1051c81c25c666e0f835792086b5d413fb0a3e8ac184401bf1629": {
+    "target": "A",
+    "view": "Along the frontage",
+    "note": "Window bays, shading fins and setbacks beside the drive."
+  },
+  "5911a0b0ff16f8c2eb6ef5ab36cc928ef12c2d71ed6c3fbe34e83cd30f5f1c0e": {
+    "target": "A",
+    "view": "View through the gate",
+    "note": "Walkway width relative to the entrance and hedge lines."
+  },
+  "030986b2b739c81e2311a885e4906991c56c952eb0c8ebb4896c014c334b7e21": {
+    "target": "A",
+    "view": "Under the canopy",
+    "note": "Columns, louvres, sign and passage through the lobby."
+  },
+  "ed12edcedb250a5ec87bcda5a72db0e3205c592dc69c239a81bc404eda82a233": {
+    "target": "A",
+    "view": "Path along the frontage",
+    "note": "Likely Building A. Check the exact bay before using this for measurements."
+  },
+  "b47ae86fe2dc7203244655deca00c8b8fb6b099e4ec3b6138211e5d2b7b28235": {
+    "target": "G",
+    "view": "Hall end facing the court",
+    "note": "Curved roof, external ribs, high vents and open base."
+  },
+  "cabadd8dbe91e3e75351842e13e117aa75a62b79424e84ba5d802b1df9137e11": {
+    "target": "sign",
+    "view": "Roadside sign",
+    "note": "Earlier lettering and supports. Check current signage before modelling."
+  },
+  "075b08077b876509431bd577076ad812c7a6bb948f58923bc9dc07c7bf088313": {
+    "target": "sign",
+    "view": "Sign detail",
+    "note": "Earlier blue lettering seen from below."
+  },
+  "f82989cfcae29fe33d68126603cdbb1b000d4267ee7d0ead03b1eab9badeafa8": {
+    "target": "sign",
+    "view": "Historic entrance",
+    "note": "Archive only. The inscription and surroundings have changed."
+  },
+  "2f23ab7c37fe1f3f3a8f83f4114f198160ab640e99321421cab95da61c2ba7cb": {
+    "target": "exclude",
+    "view": "Elevated view along the front"
+  },
+  "ceb4f9fac092c14cce81684c34255b428b0c63ece9a0f643f7a87570d408bb53": {
+    "target": "exclude",
+    "view": "Aerial overview"
+  },
+  "86c2b7ad9b1e5d85b7f6d6ef150321e24769c97d0f6b687ba1469df14a89a0b6": {
+    "target": "exclude",
+    "view": "Overhead landscaping"
+  },
+  "a24ce39e31f23f3ce089da8caa3914faedaf0566c272874c985d429cf772e8a3": {
+    "target": "exclude",
+    "view": "Viewpoint and building uncertain"
+  },
+  "a939c3fb78c9f80790b11324f0ea13d958ca7ca6472851b7bc011fd0da868b1c": {
+    "target": "exclude",
+    "view": "Elevated west view of F"
+  },
+  "d44dc38e85294b12fa55a447620e5a2914e4dc2d6e04db36c65183e47533273f": {
+    "target": "exclude",
+    "view": "Elevated view of hall"
+  },
+  "c08f56900a58472d0091f100a864b75b5ef22678fcd85af29d628ce9a594e7c2": {
+    "target": "exclude",
+    "view": "Logo"
+  },
+  "830377190b4057213460bc3534fa4a2f0097aed95f71db22ebe4378705ce5051": {
+    "target": "exclude",
+    "view": "Street works, building identity uncertain"
+  },
+  "a8f1c5ef430b9912cb13413e4fcb8cc4a0e4960c77ef6211fa61aa9ff84a6ceb": {
+    "target": "exclude",
+    "view": "Elevated hall view"
+  },
+  "015943f3b679bea767a7c5ea68dd8de59c91374dcf3bc718038068d1ba758a12": {
+    "target": "exclude",
+    "view": "Elevated courtyard view"
+  },
+  "df70c8b7c66939654e1a7877022d28a8731b634a765bf7687576de126fc32e6a": {
+    "target": "exclude",
+    "view": "Elevated view of F"
+  }
+}

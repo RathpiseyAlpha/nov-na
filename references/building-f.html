@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Building F before and after · NovNa</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:1450px;padding:0 4% 32px;color:#163652;background:#fff;font:16px/1.5 "Segoe UI",sans-serif}
+header,nav,.title,.mode{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{padding:15px 0;color:#134ea3;border-bottom:2px solid}header b{font-size:22px;letter-spacing:-1px}
+header a{margin-left:auto}a{color:#134ea3;text-underline-offset:3px}
+.title{justify-content:space-between;margin:18px 0}
+h1{font-size:clamp(28px,3vw,42px);letter-spacing:-.04em;line-height:1.1;margin:0}
+button{font:inherit;font-weight:600;color:inherit;background:white;border:0;padding:8px 14px;cursor:pointer;border-radius:5px}
+button:hover{background:#e8f0f9}
+button[aria-pressed=true]{color:white;background:#134ea3}
+.mode{gap:0;padding:3px;background:#e6eef6;border-radius:7px}
+.mode button:not([aria-pressed=true]){background:transparent}
+nav{gap:4px;margin-bottom:14px}
+figure{margin:0}figcaption{padding:10px 0;font-size:17px;max-width:84ch}
+#stage{--cut:50%;position:relative;overflow:hidden;max-width:var(--width);margin:auto}
+img{width:100%;display:block}
+.side{position:relative;min-width:0}
+.side span{position:absolute;top:12px;left:12px;padding:4px 12px;background:#163652;color:white;font-weight:600;border-radius:3px}
+#stage:not(.pair) .side:first-child{position:absolute;inset:0;z-index:1;clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+#stage:not(.pair) .side+.side span{left:auto;right:12px}
+#stage:not(.pair) .side+.side{position:static}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-width:none!important}
+.pair .handle,.pair input{display:none}
+.handle{position:absolute;z-index:2;inset:0 auto 0 var(--cut);background:#ffcf42;width:3px;transform:translateX(-50%)}
+.handle:before{content:'↔';position:absolute;top:50%;transform:translate(-47%,-50%);background:#ffcf42;color:#163652;font:bold 24px/42px sans-serif;width:42px;text-align:center;border-radius:50%}
+input{position:absolute;inset:0;width:100%;height:100%;z-index:3;opacity:0;margin:0;cursor:ew-resize;touch-action:pan-y}
+#stage:focus-within,button:focus-visible,a:focus-visible{outline:3px solid #134ea3;outline-offset:3px}
+footer{margin-top:12px;padding-top:14px;border-top:1px solid #bacedc;color:#486580}
+footer p{margin:4px 0}
+#files{display:flex;gap:20px}
+@media(max-width:680px){.pair{grid-template-columns:1fr}button{font-size:14px;padding:7px 9px}header{font-size:14px}.side span{font-size:13px;top:6px;left:6px}figcaption{font-size:15px}header a{margin:0}}
+</style>
+<header><b>NovNa</b> ITC · Phnom Penh <a href="index.html">Ground photos</a></header>
+<main>
+<div class="title"><h1>Building F</h1>
+<div class="mode" role="group" aria-label="Layout"><button aria-pressed="true" id="split">Drag to compare</button><button aria-pressed="false" id="pair">Side by side</button></div></div>
+<nav aria-label="Camera">
+<button data-view="courtyard" aria-pressed="true">Courtyard</button>
+<button data-view="front" aria-pressed="false">West entrance</button>
+<button data-view="scale" aria-pressed="false">Human scale</button>
+<button data-view="wing" aria-pressed="false">South wing</button>
+<button data-view="overview" aria-pressed="false">Roofline</button>
+<button data-view="dusk" aria-pressed="false">Dusk</button>
+<!--reference-->
+</nav>
+<figure>
+<div id="stage">
+<div class="side"><img id="left" alt="Original Blender model"><span>Before</span></div>
+<div class="side"><img id="right" alt="Revised Blender model"><span>After</span></div>
+<div class="handle"></div>
+<input type="range" min="0" max="100" value="50" aria-label="Percentage of the original model visible">
+</div>
+<figcaption id="note" aria-live="polite"></figcaption>
+</figure>
+<div id="files"><a id="old">Full size before</a><a id="new">Full size after</a></div>
+<footer><!--height--><p>The Blender pairs use the same camera, lighting setup and exposure. Dimensions are estimates. The comparison isolates the building from its surroundings.</p>
+<p><!--courtyard--></p><p><!--wing--></p><p><!--west--></p>
+</footer>
+</main>
+<script>
+const notes = {
+ scale:'Both figures stand 1.70 m tall. The entrance figure is closer to the camera than the doorway. See the elevation for a direct comparison without perspective.',
+ reference:'This archive photo shows the south courtyard. Compare the balcony edges, stair opening and window proportions. The camera match is approximate and the building may have changed since the photo.',
+ courtyard:'The south wing has two walkways above the ground floor. Look left for the recessed stairs and along the balcony edges for horizontal slots and thinner rails.',
+ front:'Four rows of narrow windows rise above the entrance. Two round supports frame the recessed doors and curved steps. The exact doorway layout remains uncertain.',
+ wing:'The solid end wall sits over ground-floor glazing. The framed plaque has no lettering because the inscription needs verification.',
+ overview:'The roof now steps from the three-storey south wing to the four-storey galleries and the five-storey tower. The roof heights follow an estimated 4 m floor spacing.',
+ dusk:'The lighting follows the revised corridors and entrance. The lit rooms are illustrative.'
+};
+const el=id=>document.getElementById(id), stage=el('stage');
+const cameras=[...document.querySelectorAll('[data-view]')];
+function choose(view) {
+ if(!cameras.some(button=>button.dataset.view===view)) view='courtyard';
+ for(const button of cameras) button.setAttribute('aria-pressed',button.dataset.view===view);
+ el('note').textContent=notes[view];
+ const photo=view==='reference';
+ if(photo) view='courtyard';
+ el('left').alt=photo?'Archival photo of the courtyard':'Original Blender model';
+ el('left').nextElementSibling.textContent=photo?'Photo':'Before';
+ el('right').nextElementSibling.textContent=photo?'Blender':'After';
+ el('old').textContent=photo?'Original photo':'Full size before';
+ el('new').textContent=photo?'Full size render':'Full size after';
+ stage.querySelector('input').setAttribute('aria-label',photo?'Percentage of photo visible':'Percentage of original model visible');
+ el('left').src=el('old').href=photo?document.querySelector('[data-photo]').dataset.photo:'before/'+view+'-cycles.png';
+ el('right').src=el('new').href='after/'+view+'-cycles.png';
+ stage.style.setProperty('--width',view==='courtyard'||view==='wing'?'min(1024px,87vh)':'min(1300px,108vh)');
+}
+for(const button of cameras) button.onclick=()=>choose(button.dataset.view);
+function layout(pair){
+ stage.classList.toggle('pair',pair);
+ el('pair').setAttribute('aria-pressed',pair);
+ el('split').setAttribute('aria-pressed',!pair);
+}
+el('pair').onclick=()=>layout(true);
+el('split').onclick=()=>layout(false);
+stage.querySelector('input').oninput=e=>stage.style.setProperty('--cut',e.target.value+'%');
+choose(location.hash.slice(1));
+layout(location.search.includes('pair'));
+</script>
+</html>

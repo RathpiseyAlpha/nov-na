@@ -55,6 +55,9 @@
       "glass": "#4d666c"
     }
   ],
+  "front": {
+    "path": "a/entrance.glb"
+  },
   "ground": {
     "path": "ground/",
     "box": [

@@ -103,11 +103,13 @@ def building(i, sc, lamp):
     m.uv_layers.new(name='Surface').data.foreach_set('uv', np.array(U0).ravel()); m.uv_layers.new(name='Light').data.foreach_set('uv', np.array(U1).ravel()); colours(o, 'Col', CO); o['size'] = size
     V, F, CO = loose([f for f in so.faces if f['m'] == 'small']); o = add(i + '-small', V, F, B, [material(i + '-small')]); colours(o, 'Col', CO)
     probe = [f for f in so.faces if f['m'] == 'small']
-    if probe and 'at' in probe[0]:                             # the light of each corner is measured somewhere else: one tiny triangle there, which throws no shadow
+    if any('at' in f for f in probe):                             # the light of each corner is measured somewhere else: one tiny triangle there, which throws no shadow
         V = []
         for f in probe:
-            n = Vector(f['n']); a = n.orthogonal().normalized() * .004; b = n.cross(a)
-            for p in f['at']: p = Vector(p); V += [p, p + a, p + b]
+            p = [Vector(c) for c in f['p']]; n = Vector(f['n']) if 'n' in f else (p[1] - p[0]).cross(p[-1] - p[0]).normalized()
+            if n.length < .5: n = Vector((0, 0, 1))
+            a = n.orthogonal().normalized() * .004; b = n.cross(a)
+            for p in f.get('at') or [c + n * .001 for c in p]: p = Vector(p); V += [p, p + a, p + b]
         o = add(i + '-small-at', V, np.arange(len(V)).reshape(-1, 3).tolist(), B, [material(i + '-small-at', (.8, .8, .8))])
         for k in ('diffuse', 'glossy', 'transmission', 'volume_scatter', 'shadow'): setattr(o, 'visible_' + k, False)      # Blender skips an object that nothing can see, so the camera may
     for n in ('day', 'evening'): o.data.color_attributes.new(n, 'FLOAT_COLOR', 'CORNER')
@@ -231,7 +233,7 @@ def light(name, samples, what):
         a = np.empty(len(ca[name].data) * 4, np.float32); ca[name].data.foreach_get('color', a); np.save(os.path.join(WORK, f'{what}-small-{name}.npy'), a.reshape(-1, 4)[::3 if at else 1, :3])
 
 
-VIEWS = dict(b=((-22, 22, 1.7), (4, 44, 5), 24), b2=((-50, 61.6, 3), (10, 57, 5), 20), b3=((60, -2, 46), (-6, 52, 6), 32), j=((-50, 8, 34), (-88, 68, 14), 30), j2=((-112, 60.5, 2), (-90, 66, 5), 22), g3=((52, -46, 9), (76, -4, 8), 26), g4=((88, -32, 1.7), (75, -6, 8), 20), a=((62, -72, 22), (-8, -2, 7), 28), a2=((-176, -13, 1.7), (-128, -1, 8.5), 24), a3=((6, -31, 1.7), (4, 0, 7), 20), g=((146, 74, 24), (80, 14, 9), 28), g2=((112, 38, 1.7), (84, 26, 8), 20), i=((-88, 20, 34), (0, 70, 10), 30), i2=((40, 58.5, 3), (-20, 70, 11), 20), all=((200, -120, 120), (20, 20, 0), 32))
+VIEWS = dict(a4=((3, -30, 1.7), (-2, -8, 6), 26), b=((-22, 22, 1.7), (4, 44, 5), 24), b2=((-50, 61.6, 3), (10, 57, 5), 20), b3=((60, -2, 46), (-6, 52, 6), 32), j=((-50, 8, 34), (-88, 68, 14), 30), j2=((-112, 60.5, 2), (-90, 66, 5), 22), g3=((52, -46, 9), (76, -4, 8), 26), g4=((88, -32, 1.7), (75, -6, 8), 20), a=((62, -72, 22), (-8, -2, 7), 28), a2=((-176, -13, 1.7), (-128, -1, 8.5), 24), a3=((6, -31, 1.7), (4, 0, 7), 20), g=((146, 74, 24), (80, 14, 9), 28), g2=((112, 38, 1.7), (84, 26, 8), 20), i=((-88, 20, 34), (0, 70, 10), 30), i2=((40, 58.5, 3), (-20, 70, 11), 20), all=((200, -120, 120), (20, 20, 0), 32))
 def look(name, *views):
     sc = setup(name, 64)
     for o in bpy.data.objects: o.hide_render = o.hide_render or o.name.endswith('-small-at')

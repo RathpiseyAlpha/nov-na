@@ -6,6 +6,7 @@ ASSUMED marks what no source shows.
 """
 import math
 from parts import *
+import blend
 
 X0, X1 = -148.7, 9.8                       # the tall louvred bar
 YS, YN = -6.3, 6.4                         # its long sides
@@ -197,7 +198,9 @@ def build():
             window(so, glass, B, a, b, z + .85, z + 2.45, C['white'], up=3, w=.06)
             sheet(so, B, a, b, z + 2.6, z + 3.2, .03, C['frame'], 'lattice', (.8, .7), (a, z + 2.6))
     wall(so, Path([(X1, BY), (X1, YE)]), UNDER, ROOF, C['white'])
-    # the name over the entrance
+    # metal slats beside the entrance windows and the notice boards in the open hall, from the entrance study
+    blend.extra(so, 'main-entrance/entrance.blend', 'Louvers')
+    # the name over the entrance. The plaque with the seal and gold letters stands in front of it (../main-entrance)
     N0, N1 = 5 * BAY - .15, 8 * BAY + .3
     P = Face(F(N0, 0, out + .02)[:2], F(N1, 0, out + .02)[:2])
     sheet(so, P, 0, P.L, 4.62, 5.86, .06, (1, 1, 1), 'sign', (P.L, 1.24), (0, 4.62), step=99, uneven=0)

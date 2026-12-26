@@ -19,6 +19,7 @@ for d in sorted(os.listdir(P)):
         need = [m['path'] + m.get('file', 'building.glb')] + [f"{m['path']}light-{l}{t}.webp" for l in ('day', 'evening') for t in ('', '-small')]
         assert m['building'].lower() in ids, f"{d}: there is a model for {m['building']}, which is not on the map"
         for n in need: assert os.path.exists(os.path.join(P, d, n)), f'{d}: {n} is missing'
+    if 'front' in r: assert os.path.exists(os.path.join(P, d, r['front']['path'])), f"{d}: {r['front']['path']} is missing"
     if 'ground' in r:
         for n in [f'ground-{l}{t}.webp' for l in ('day', 'evening') for t in ('', '-small')]: assert os.path.exists(os.path.join(P, d, r['ground']['path'], n)), f'{d}: {n} is missing'
     for n in ('hero-wide', 'hero-tall', 'card'):

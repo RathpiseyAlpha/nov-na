@@ -1,5 +1,7 @@
 # Building J · ITC Phnom Penh
 
+The map shows this building through `../buildings/j.py`, which reads the Blender file and adds calculated light. The web export described below (`app/places/itc/j/building-j.glb`) is not used by the map.
+
 The editable Blender scene contains the original d6b71c6 NovNa geometry in hidden collection 01, the revised building in 02, an illustrative plaza and two 1.70 m figures. The lane faces E. Two owner-supplied ground photos show the paired louvred doors at the west end, the recessed east opening, the tiled base, transoms and projecting white canopy. The plaques are blank. Door sizes, the dark inner gate, concealed sides and evening lighting are approximations. The app retains the mapped footprint and routing destination.
 
 The [ITC booklet](https://itc.edu.kh/wp-content/uploads/2024/07/Short_ITC_booklet_ver-5.pdf#page=17) shows both blue vaults and eight bays. Run `python building-j/estimate.py` to check the projected window pitch and roof heights using the page 6 camera fit. The model uses a 3.8 m interval, eaves at 30.5 m and a crest near 33 m. These are photo estimates.

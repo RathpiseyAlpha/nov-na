@@ -74,6 +74,7 @@ if (model) {
     const put = async (id, job) => { try { const b = await job; swaps.push({ id, b }); b.setLight(light); b.setGoal(id === now); if (id === now || (dest && dest.building)) buildPins(); model.draw(); } catch (e) { console.warn('The simple model of', id, 'stays:', e.message); } };
     const ground = place.ground && put('ground', l.addGround(model, base, place.ground, data.campus, load));
     for (const m of [...(place.models || [])].sort((a, b) => first(b) - first(a))) await put(m.building, l.addBuilding(model, base, m, load));
+    if (place.front) await put('front', l.addFront(model, base, place.front, load));
     await ground; host.dataset.models = 'ready';
   }).catch((e) => console.warn('The simple models stay:', e.message));
 }

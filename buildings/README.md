@@ -5,6 +5,7 @@ The Main Conference Hall (G), Building A and Building I in the detail of [Buildi
 | File | What it does |
 | --- | --- |
 | `a.py`, `g.py`, `i.py` | One building each, in campus metres. `build()` returns its surfaces, windows and lamps |
+| `a.py` also takes the slats and notice boards of the entrance hall from `../main-entrance/entrance.blend` | through `blend.py` |
 | `b.py`, `j.py`, `blend.py` | Take the finished B and J from their own Blender files, leave out the faces nobody can see, and add lamps. Shapes, colours and sizes stay as they are there |
 | `parts.py` | Parts they share: louvred walls, bands, window frames, rails, stairs. It builds on `../building-f/kit.py` |
 | `textures.py` | Draws the surface pictures in `surfaces/`: slats, block lattice, the name over the entrance of A and the name board of G (no photo is used) |
