@@ -1,31 +1,35 @@
-# Buildings A, G and I of ITC, made in Blender
+# Buildings A, B, G, I and J of ITC, made in Blender
 
-The Main Conference Hall (G), Building A and Building I in the detail of [Building F](../building-f/README.md). They stand in the map of the app (`../app`).
+The Main Conference Hall (G), Building A and Building I in the detail of [Building F](../building-f/README.md). They stand in the map of the app (`../app`), together with Building B and Building J. Those two are modelled in [`../building-b`](../building-b/README.md) and [`../building-j`](../building-j/README.md) and get their light here.
 
 | File | What it does |
 | --- | --- |
 | `a.py`, `g.py`, `i.py` | One building each, in campus metres. `build()` returns its surfaces, windows and lamps |
+| `b.py`, `j.py`, `blend.py` | Take the finished B and J from their own Blender files, leave out the faces nobody can see, and add lamps. Shapes, colours and sizes stay as they are there |
 | `parts.py` | Parts they share: louvred walls, bands, window frames, rails, stairs. It builds on `../building-f/kit.py` |
-| `textures.py` | Draws the surface pictures in `surfaces/`: slats, block lattice, the name over the entrance (no photo is used) |
-| `bake.py` | Puts A, G and I in one scene, with F, the simple buildings, trees and vehicles around them, and calculates the light |
+| `textures.py` | Draws the surface pictures in `surfaces/`: slats, block lattice, the name over the entrance of A and the name board of G (no photo is used) |
+| `bake.py` | Puts A, B, G, I and J in one scene, with F, the simple buildings, trees and vehicles around them, and calculates the light |
 | `denoise.py`, `lightpics.py`, `export.py` | Clean the light, write the light pictures, write the web models |
-| `f_scene.py` | Puts A, G and I into the scene of Building F, so that F gets the right shadows |
+| `f_scene.py` | Puts A, B, G, I and J into the scene of Building F, so that F gets the right shadows |
 | `measure/` | Works out the sizes from photos |
 | `clay.py` | Plain pictures from given cameras, to lay over photos |
 | `vehicles.json` | Cars and motorcycles where the map puts them, so that their shadows are in the light |
 
+    python textures.py board <font.ttf>                                    # only the name board of G (Khmer OS Muol Light)
     B=<blender.exe>; W=<an empty work folder, full path>
     python textures.py <Moul.ttf>                                          # the font is only needed for the name over the entrance
     $B -b --factory-startup -P bake.py -- make $W
-    for x in a g i ground: $B -b $W/campus.blend -P bake.py -- light $W day 384 $x        # then evening 768; about one minute each
+    for x in a b g i j ground: $B -b $W/campus.blend -P bake.py -- light $W day 384 $x        # then evening 768; about one minute each
     $B -b --factory-startup -P denoise.py -- $W a-matte-day g-matte-day ...               # and ground-patch-day, the same for evening
-    for x in a g i: $B -b $W/campus.blend -P export.py -- $W $x
+    for x in a b g i j: $B -b $W/campus.blend -P export.py -- $W $x
     python lightpics.py $W
-    # Building F: its own model and scripts, with the real A, G and I beside it
+    # Building F: its own model and scripts, with the real A, B, G, I and J beside it
     for n in day evening: $B -b ../building-f/building-f.blend -P f_scene.py -- $W $n, then building-f's bake.py (light), denoise.py, export.py and lightpics.py on $W/f-$n.blend
     python ../app/tools/build_places.py
 
-`lightpics.py` and `export.py` write into `../app/places/itc/`. One picture of ground light covers A, F, G and I together. Calculate `ground` again when the shape of any of the four changes, also when Building F changes.
+`lightpics.py` and `export.py` write into `../app/places/itc/`. One picture of ground light covers all six together. Calculate `ground` again when the shape of any of them changes, also when Building F changes. In B and J the parts run into each other, so `blend.py` gives every small part a free place next to each corner where its light is measured; without it the slats come out black. `light ... b-small` calculates only the small parts (under a minute).
+
+The `export.py` scripts in `../building-b` and `../building-j` write models without calculated light; the app does not use those files.
 
 ## Sizes
 
@@ -42,10 +46,11 @@ Plan: satellite picture (Esri World Imagery, 4 April 2026) with the lean of the 
 No source shows these parts, so they are guesses until someone sends a photo:
 
 - A: the garden side of the entrance block, the slope of the red roof, the rooms behind the open hall.
-- G: the south side (it repeats the north side; the real one has a curved canopy and wide stairs in the middle), the lower stair flights, the rooms on the open ground floor.
+- G, road side (south): the order of the parts is right (doors in bays 3, 6 and 9, tall openings with slats, canopy, name board, two flights to a landing and one wide flight to the road, a shallow pool on both sides). Their sizes are made by eye to fit the measured bays, floor and roof. Only the width of the canopy, about 16 m, could be read from the satellite picture. The red plate over the middle door stays blank until a photo shows its text. Six small trees that stood in the stairs are left out: the big crowns hide where the trunks are.
+- G: the lower stair flights in the north, the rooms on the open ground floor.
 - I: the north side (it repeats the south side) and the windows of the three stair houses.
 
-The app no longer uses `app/places/itc/f/ground-*.webp`: the shared picture in `ground/` took their place. The surfaces of all four buildings are in `app/places/itc/surfaces/`.
+The app no longer uses `app/places/itc/f/ground-*.webp`: the shared picture in `ground/` took their place. The surfaces of all six buildings are in `app/places/itc/surfaces/`.
 
 ## Walking under and between the buildings
 

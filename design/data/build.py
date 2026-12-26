@@ -223,9 +223,12 @@ def on_road(p, d):
 
 
 solid = [b["p"] for b in B if b["style"] != "bridge"] + [b["p2"] for b in B if "p2" in b]
+front = [[66.9, -20], [84.1, -20], [84.1, -8], [66.9, -8]]      # HAND: stairs and canopy on the road side of G; the big crowns hide where the trunks stand
 trees = []
 for x, y, r in found:
     p = [x, y]
+    if inside(p, front):
+        continue
     if not inside(p, campus) or any(inside(p, s) for s in solid) or on_road(p, 2.4):
         continue
     if any(near_edge(p, s, r * .55) for s in solid):

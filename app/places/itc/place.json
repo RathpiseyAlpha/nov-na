@@ -16,8 +16,8 @@
       "building": "F",
       "path": "f/",
       "file": "building-f.glb",
-      "letter": 20.16,
-      "height": 20
+      "letter": 22.16,
+      "height": 21.8
     },
     {
       "building": "G",
@@ -39,6 +39,20 @@
       "letter": 25.8,
       "height": 25.4,
       "glass": "#4a6070"
+    },
+    {
+      "building": "B",
+      "path": "b/",
+      "letter": 11.76,
+      "height": 11.5,
+      "glass": "#4d666c"
+    },
+    {
+      "building": "J",
+      "path": "j/",
+      "letter": 33.31,
+      "height": 33.05,
+      "glass": "#4d666c"
     }
   ],
   "ground": {

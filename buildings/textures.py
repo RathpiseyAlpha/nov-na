@@ -35,6 +35,12 @@ div{position:absolute;inset:0;width:1408px;height:124px;box-sizing:border-box;bo
 b,i{position:absolute;left:118px;right:16px;text-align:center;color:#f0c659;font-weight:400;font-style:normal;white-space:nowrap}
 b{font:41px/1.15 M;top:13px;transform:scaleX(1.55)}i{font:700 27px/1 Georgia,serif;letter-spacing:9px;bottom:9px}u{position:absolute;left:34px;top:17px;width:76px;height:76px;border-radius:50%%;background:radial-gradient(#2b7fa8 0 38%%,#f3f1e8 39%% 60%%,#2b6f95 61%%)}</style>
 <div><u></u><b lang=km>វិទ្យាស្ថានបច្ចេកវិទ្យាកម្ពុជា</b><i>INSTITUT DE TECHNOLOGIE DU CAMBODGE</i></div></html>'''
+BOARD = '''<html><meta charset=utf-8><style>@font-face{font-family:M;src:url(data:font/ttf;base64,%s)}body{margin:0;background:#f4f5f3}
+div{width:1040px;height:200px;box-sizing:border-box;border:6px solid #dfe2e0;font:86px/182px M;text-align:center;color:#1d2a30;white-space:nowrap;letter-spacing:6px}</style><div lang=km>សាលសហសិក្សា</div></html>'''
+if sys.argv[1:2] == ['board']:                                       # only the white board on the road side of G:  python textures.py board <font.ttf>
+    sys.path.insert(0, os.path.join(HERE, '..', 'app', 'tools')); from cdp import Page
+    p = Page('about:blank', 1040, 200); tmp = os.path.join(OUT, 'board.html'); open(tmp, 'w', encoding='utf-8').write(BOARD % base64.b64encode(open(sys.argv[2], 'rb').read()).decode()); p.goto('file:///' + tmp.replace('\\', '/'), 1.5)
+    im = Image.open(io.BytesIO(base64.b64decode(p.call('Page.captureScreenshot', format='png')['data']))).convert('RGB'); p.close(); os.remove(tmp); im.resize((520, 100), 3).save(os.path.join(OUT, 'board.webp'), quality=88, method=6); print('board', im.size); sys.exit()
 if len(sys.argv) > 1:
     sys.path.insert(0, os.path.join(HERE, '..', 'app', 'tools')); from cdp import Page
     p = Page('about:blank', 1408, 124); font = base64.b64encode(open(sys.argv[1], 'rb').read()).decode(); tmp = os.path.join(OUT, 'sign.html'); open(tmp, 'w', encoding='utf-8').write(HTML % font); p.goto('file:///' + tmp.replace('\\', '/'), 1.5)

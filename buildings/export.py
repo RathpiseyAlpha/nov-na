@@ -1,5 +1,5 @@
-"""Write app/places/itc/<a|g|i>/building.glb: small numbers (KHR_mesh_quantization) and the light of the small parts for day and evening.
-  blender -b <work>/campus.blend -P export.py -- <work folder> <a|g|i>"""
+"""Write app/places/itc/<a|b|g|i|j>/building.glb: small numbers (KHR_mesh_quantization) and the light of the small parts for day and evening.
+  blender -b <work>/campus.blend -P export.py -- <work folder> <a|b|g|i|j>"""
 import bpy, gzip, json, math, os, struct, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); WORK, ID = sys.argv[sys.argv.index('--') + 1:][:2]
@@ -56,6 +56,7 @@ for i, k in enumerate(m.materials):
 m = O[ID + '-small'].data; P, T, _ = corners(m); base = col(m, 'Col')
 write('small', T, P, {'_' + n.upper(): (bytes_(base * np.load(os.path.join(WORK, f'{ID}-small-{n}.npy')) / SCALE[n]), UB, 'VEC4', True) for n in ('day', 'evening')})
 if ID + '-steel' in O: m = O[ID + '-steel'].data; P, T, _ = corners(m); write('steel', T, P, dict(NORMAL=(normals(m), SB, 'VEC3', True)))
+if ID + '-people' in O: m = O[ID + '-people'].data; P, T, _ = corners(m); write('people', T, P, dict(NORMAL=(normals(m), SB, 'VEC3', True), COLOR_0=(np.concatenate([np.round(np.clip(col(m, 'Col'), 0, 1) * 255), np.full((len(P), 1), 255)], 1), UB, 'VEC4', True)))
 for n in ('glass', 'glass-lit'):
     if f'{ID}-{n}' in O: m = O[f'{ID}-{n}'].data; P, T, _ = corners(m); write(n, T, P, dict(NORMAL=(normals(m), SB, 'VEC3', True), COLOR_0=(bytes_(col(m, 'Col') / 2), UB, 'VEC4', True)))
 while len(bin_) % 4: bin_ += b'\0'

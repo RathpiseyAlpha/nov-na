@@ -1,7 +1,7 @@
-"""Build A, G and I (with F beside them) in one Blender scene and calculate their light.
+"""Build A, B, G, I and J (with F beside them) in one Blender scene and calculate their light.
 
   blender -b --factory-startup -P bake.py -- make  <work folder>
-  blender -b <work>/campus.blend -P bake.py -- light <work folder> day|evening <samples> <what>      what: a, g, i or ground
+  blender -b <work>/campus.blend -P bake.py -- light <work folder> day|evening <samples> <what>      what: a, b, g, i, j or ground; b-small: only the small parts
   blender -b <work>/campus.blend -P bake.py -- look  <work folder> day|evening [name ...]            rendered pictures, to judge the light
 """
 import bpy, importlib, json, math, os, sys, time
@@ -10,13 +10,13 @@ from mathutils import Matrix, Vector
 HERE = os.path.dirname(os.path.abspath(__file__)); F_DIR = os.path.join(HERE, '..', 'building-f'); sys.path[:0] = [HERE, F_DIR]
 from kit import lin
 mode, WORK, *rest = sys.argv[sys.argv.index('--') + 1:]
-IDS = ('a', 'g', 'i')
+IDS = ('a', 'g', 'i', 'b', 'j')
 GROUND, GPX = (-166., -28., 170., 98.), (3072, 1152)      # the ground that gets one light picture for all four buildings: x0, y0, x1, y1
-MATTE = ('plain', 'tile', 'ledge', 'metal', 'louvre', 'lattice', 'sign')
-UNIT = dict(tile=6.4, ledge=4.0, metal=2.0, louvre=1., lattice=1., sign=1.)      # metres covered by one picture; 1: the model already counts in pictures
+MATTE = ('plain', 'tile', 'ledge', 'metal', 'louvre', 'lattice', 'sign', 'board')
+UNIT = dict(tile=6.4, ledge=4.0, metal=2.0, louvre=1., lattice=1., sign=1., board=1.)      # metres covered by one picture; 1: the model already counts in pictures
 data = json.load(open(os.path.join(HERE, '..', 'design', 'data', 'campus.json'), encoding='utf-8'))
 # heights of the simple neighbours, in metres
-HIGH = dict(B=10.6, C=6, D=6, E=10.6, H=14, J=29.5, K=16, M=5, M2=5, x1=8, x3=4.5)
+HIGH = dict(C=6, D=6, E=10.6, H=14, K=16, M=5, M2=5, x1=8, x3=4.5)
 ROOFS = dict(x2=(4., 7.3), x4=(3.3, 3.8), x5=(3.3, 3.8), x6=(3.3, 3.8), x7=(3.3, 3.8))      # roofs on posts: light gets under them
 
 
@@ -102,6 +102,14 @@ def building(i, sc, lamp):
     o = add(i + '-matte', V, F, B, mats, [MATTE.index(f['m']) for f in fs], 32); m = o.data
     m.uv_layers.new(name='Surface').data.foreach_set('uv', np.array(U0).ravel()); m.uv_layers.new(name='Light').data.foreach_set('uv', np.array(U1).ravel()); colours(o, 'Col', CO); o['size'] = size
     V, F, CO = loose([f for f in so.faces if f['m'] == 'small']); o = add(i + '-small', V, F, B, [material(i + '-small')]); colours(o, 'Col', CO)
+    probe = [f for f in so.faces if f['m'] == 'small']
+    if probe and 'at' in probe[0]:                             # the light of each corner is measured somewhere else: one tiny triangle there, which throws no shadow
+        V = []
+        for f in probe:
+            n = Vector(f['n']); a = n.orthogonal().normalized() * .004; b = n.cross(a)
+            for p in f['at']: p = Vector(p); V += [p, p + a, p + b]
+        o = add(i + '-small-at', V, np.arange(len(V)).reshape(-1, 3).tolist(), B, [material(i + '-small-at', (.8, .8, .8))])
+        for k in ('diffuse', 'glossy', 'transmission', 'volume_scatter', 'shadow'): setattr(o, 'visible_' + k, False)      # Blender skips an object that nothing can see, so the camera may
     for n in ('day', 'evening'): o.data.color_attributes.new(n, 'FLOAT_COLOR', 'CORNER')
     st = [f for f in so.faces if f['m'] == 'steel']
     if st: V, F = joined(st); add(i + '-steel', V, [f for f in F if f], B, [material(i + '-steel', lin('#c9cfd2'), rough=.35)], smooth=40)
@@ -109,6 +117,8 @@ def building(i, sc, lamp):
     L = bpy.data.collections.new('Lamps ' + i); bpy.data.collections['Evening lamps'].children.link(L)
     for x, y, z, p in info['lamps']: lamp(x, y, z, p, coll=L)
     tri = lambda n: sum(len(p.vertices) - 2 for p in bpy.data.objects[n].data.polygons) if n in bpy.data.objects else 0
+    if 'people' in info:                                       # people for the scale: the map lights them, they throw no calculated shadow
+        p = info['people']; p.name = i + '-people'; p.hide_render = True; B.objects.link(p)
     sc[i + ' letter'] = info['letter']; print('OUT', i, 'triangles', {n: tri(f'{i}-{n}') for n in ('matte', 'small', 'steel', 'glass', 'glass-lit')})
 
 
@@ -119,7 +129,7 @@ def panes(i, glass, coll, hall=False):
         for g in glass:
             g.setdefault('on', int(g['kind'] == 'hall' or rng.random() < (.6 if hall else .42)))
             if g['on'] != lit: continue
-            q = g.get('quad') or [(*g['a'], g['z0']), (*g['b'], g['z0']), (*g['b'], g['z1']), (*g['a'], g['z1'])]; F.append(list(range(len(V), len(V) + 4))); V += q; s = .55 + .9 * rng.random(); CO += [(s, s, s, 1)] * 4
+            q = g.get('quad') or [(*g['a'], g['z0']), (*g['b'], g['z0']), (*g['b'], g['z1']), (*g['a'], g['z1'])]; F.append(list(range(len(V), len(V) + 4))); V += q; s = .55 + .9 * rng.random(); s = g['s'] * (.7 + .4 * s) if 's' in g else s; CO += [(s, s, s, 1)] * 4
         k = material(f'{i}-{name}', (.035, .045, .05), rough=.08); b = k.node_tree.nodes['Principled BSDF']; b.inputs['Emission Color'].default_value = (*lin('#ffcf8f'), 1); b.inputs['Emission Strength'].default_value = 0
         if F: colours(add(f'{i}-{name}', V, F, coll, [k]), 'Col', CO)
 
@@ -211,18 +221,21 @@ def light(name, samples, what):
         bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
         if uv: o.data.uv_layers.active = o.data.uv_layers[uv]
         bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, target=kind, margin=4, margin_type='EXTEND', use_clear=True, uv_layer=uv); print('OUT', name, o.name, round(time.time() - t0, 1), 's')
+    only = what.endswith('-small'); what = what.replace('-small', '')
     o = O['ground-patch' if what == 'ground' else what + '-matte']; w, h = GPX if what == 'ground' else (o['size'],) * 2
-    img = bpy.data.images.new('light', w, h, alpha=False, float_buffer=True)
-    for k in (s.material for s in o.material_slots): t = k.node_tree; i = t.nodes.new('ShaderNodeTexImage'); i.image = img; t.nodes.active = i
-    go(o); a = np.empty(w * h * 4, np.float32); img.pixels.foreach_get(a); np.save(os.path.join(WORK, f'{o.name}-{name}.npy'), a.reshape(h, w, 4)[::-1, :, :3].astype(np.float16))
+    img = None if only else bpy.data.images.new('light', w, h, alpha=False, float_buffer=True)
+    for k in () if only else (s.material for s in o.material_slots): t = k.node_tree; i = t.nodes.new('ShaderNodeTexImage'); i.image = img; t.nodes.active = i
+    if not only: go(o); a = np.empty(w * h * 4, np.float32); img.pixels.foreach_get(a); np.save(os.path.join(WORK, f'{o.name}-{name}.npy'), a.reshape(h, w, 4)[::-1, :, :3].astype(np.float16))
     if what != 'ground':
-        o = O[what + '-small']; sc.cycles.samples = max(256, samples); ca = o.data.color_attributes; ca.active_color = ca[name]; ca.render_color_index = [c.name for c in ca].index(name); go(o, 'VERTEX_COLORS', '')
-        a = np.empty(len(ca[name].data) * 4, np.float32); ca[name].data.foreach_get('color', a); np.save(os.path.join(WORK, f'{what}-small-{name}.npy'), a.reshape(-1, 4)[:, :3])
+        at = O.get(what + '-small-at'); o = at or O[what + '-small']; sc.cycles.samples = max(256, samples); ca = o.data.color_attributes; ca.active_color = ca[name]; ca.render_color_index = [c.name for c in ca].index(name); go(o, 'VERTEX_COLORS', '')
+        a = np.empty(len(ca[name].data) * 4, np.float32); ca[name].data.foreach_get('color', a); np.save(os.path.join(WORK, f'{what}-small-{name}.npy'), a.reshape(-1, 4)[::3 if at else 1, :3])
 
 
-VIEWS = dict(a=((62, -72, 22), (-8, -2, 7), 28), a2=((-176, -13, 1.7), (-128, -1, 8.5), 24), a3=((6, -31, 1.7), (4, 0, 7), 20), g=((146, 74, 24), (80, 14, 9), 28), g2=((112, 38, 1.7), (84, 26, 8), 20), i=((-88, 20, 34), (0, 70, 10), 30), i2=((40, 58.5, 3), (-20, 70, 11), 20), all=((200, -120, 120), (20, 20, 0), 32))
+VIEWS = dict(b=((-22, 22, 1.7), (4, 44, 5), 24), b2=((-50, 61.6, 3), (10, 57, 5), 20), b3=((60, -2, 46), (-6, 52, 6), 32), j=((-50, 8, 34), (-88, 68, 14), 30), j2=((-112, 60.5, 2), (-90, 66, 5), 22), g3=((52, -46, 9), (76, -4, 8), 26), g4=((88, -32, 1.7), (75, -6, 8), 20), a=((62, -72, 22), (-8, -2, 7), 28), a2=((-176, -13, 1.7), (-128, -1, 8.5), 24), a3=((6, -31, 1.7), (4, 0, 7), 20), g=((146, 74, 24), (80, 14, 9), 28), g2=((112, 38, 1.7), (84, 26, 8), 20), i=((-88, 20, 34), (0, 70, 10), 30), i2=((40, 58.5, 3), (-20, 70, 11), 20), all=((200, -120, 120), (20, 20, 0), 32))
 def look(name, *views):
-    sc = setup(name, 64); sc.cycles.use_denoising = True
+    sc = setup(name, 64)
+    for o in bpy.data.objects: o.hide_render = o.hide_render or o.name.endswith('-small-at')
+    sc.cycles.use_denoising = True
     for v in views or VIEWS:
         p, t, f = VIEWS[v]; c = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(c); c.location = p; c.rotation_euler = (Vector(p) - Vector(t)).to_track_quat('Z', 'Y').to_euler(); c.data.lens = f; c.data.clip_end = 2000; sc.camera = c
         sc.render.resolution_x, sc.render.resolution_y = 1100, 700; sc.view_settings.view_transform = 'Standard'; sc.view_settings.exposure = -.35; sc.render.filepath = os.path.join(WORK, f'look-{name}-{v}.png'); bpy.ops.render.render(write_still=True)

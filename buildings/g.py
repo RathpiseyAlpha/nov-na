@@ -3,7 +3,8 @@
 Measured with measure/solver.py: four photos (the east end, seen straight on, and the north-east corner three times) and the satellite picture of
 4 April 2026 in one calculation. Heights are good to about 0.3 m, the roofs to 0.5 m. The hall floor is one storey up, on columns; the rows of seats
 rise to the east.
-ASSUMED marks what no source shows: the stairs on the south side repeat the north side.
+The road side (south) is modelled by eye: its order of doors, windows, stairs, canopy and board is right, its sizes are ASSUMED. They follow the
+measured bays, floor and roof of the hall. Only the width of the canopy could be read from the satellite picture (about 16 m).
 """
 import math
 from parts import *
@@ -16,7 +17,7 @@ XA, XB = XE - P[8], XE - P[3]              # 63.4 and 87.5: the higher middle pa
 YR = [YS, -3.45, 3.5, 8.0, 14.7, 21.4, YN]                # ribs of the east wall
 BASE, FLOOR, BEAM, LOWN = .4, 5.48, 6.05, 4.55            # open ground floor, terrace, underside of the raised hall, underside of the north bay
 GRO, LED, MLED = 8.79, 11.56, 13.64        # groove, ledge, ledge of the middle part
-C = {k: lin(v) for k, v in dict(wall='#e4e5ea', low='#f1f2f4', white='#f7f7f7', rib='#eceef1', metal='#c6cac5', soffit='#eceded', door='#93452a', sash='#f2f3f3', curtain='#4d5654', floor='#d6cfc0', under='#dfe0df', steel='#d5dadc', ac='#e8e8e4', dark='#3f4648', rail='#e8ebee', lattice='#f4f4f2').items()}
+C = {k: lin(v) for k, v in dict(wall='#e4e5ea', low='#f1f2f4', white='#f7f7f7', rib='#eceef1', metal='#c6cac5', soffit='#eceded', door='#93452a', sash='#f2f3f3', curtain='#4d5654', floor='#d6cfc0', under='#dfe0df', steel='#d5dadc', ac='#e8e8e4', dark='#3f4648', rail='#e8ebee', lattice='#f4f4f2', canopy='#8f9699', under_canopy='#5d6365', tread='#bfc2bf', pool='#4fa3b5').items()}
 CY, HY = (YS + YN) / 2, 19.43
 D, W = 2.6, 1.5                            # the terrace, and the stairs in front of it
 
@@ -83,6 +84,81 @@ def cooler(so, F, s, z, o=.05):
     so.face([F(s - .41, z + .72, o), F(s - .41, z + .72, o + .36), F(s + .41, z + .72, o + .36), F(s + .41, z + .72, o)][::1], mat='small', col=C['ac'])
 
 
+def road_window(so, glass, F, a, b, c, kind, mid, board):
+    """the upper half of one bay on the road side: a tall opening, half glass and half slats, over a small ledge"""
+    run(so, F, a + .17, b - .17, [(0, GRO + .1), (.28, GRO + .13), (.28, GRO + .27), (0, GRO + .27)], C['white'])
+    if board:                                                  # behind the white board only the upper part is open
+        louvre(so, glass, F, c - 1.4, c + 1.4, 12.5, 13.9)
+        return
+    z0, z1 = 9.55, 13.95 if mid else 12.75
+    p, q = (c - 1.6, c + 1.6) if mid else (c - 1.75, c + 1.75)
+    m = [p + (q - p) * .36] if mid else [p + (q - p) * .27, p + (q - p) * .73]
+    window(so, glass, F, p, q, z0, z1, C['sash'], across=(z0 + (z1 - z0) * .33, z0 + (z1 - z0) * .67), w=.09)
+    s, e = (m[0], q) if mid else (m[0], m[1])                  # the slats
+    n = round((z1 - z0) / .3)
+    for j in range(n):
+        z = z0 + .1 + (z1 - z0 - .2) * j / n
+        rect(so, F, s, e, z, z + .17, .06, C['metal'])
+    for u in m:
+        rect(so, F, u - .05, u + .05, z0, z1, .07, C['sash'])
+
+
+def road_front(so):
+    """canopy, board, red plate, wide stairs and pool in the middle of the road side (sizes ASSUMED)"""
+    c = XE - BAY * 5.5 - END                                   # the middle bay
+    F = Face((XW, YS), (XE, YS))
+    s = c - XW
+    ye = YS - D
+    # ---- two flights come down along the terrace to a landing, one wide flight goes on to the road
+    H, hw, w = 2.78, 2.7, 1.8
+    yl = ye - w
+    for d in (-1, 1):
+        flight(so, (c + d * (hw + 4.7), ye, FLOOR), (c + d * hw, ye, H), (0, -1), w, C['white'])
+        for y in (ye - .06, yl + .06):
+            rail(so, (c + d * (hw + 4.7), y, FLOOR), (c + d * hw, y, H), col=C['rail'], gap=1.6)
+        x0, x1 = sorted((c + d * (hw + 4.7), c + d * (hw + 6.2)))        # the top step meets a small platform beside the terrace
+        block(so, x0, yl, x1, ye, FLOOR - .3, FLOOR, C['white'], bottom=True)
+        rail(so, (x0, yl + .06, FLOOR), (x1, yl + .06, FLOOR), col=C['rail'], gap=1.5)
+        x = c + d * (hw + 6.15)
+        rail(so, (x, yl + .06, FLOOR), (x, ye, FLOOR), col=C['rail'], gap=1.5)
+    block(so, c - hw, yl, c + hw, ye, H - .26, H, C['white'], top=C['tread'], bottom=True)
+    rail(so, (c - hw, ye - .06, H), (c + hw, ye - .06, H), col=C['rail'])
+    y1 = yl - 4.7
+    flight(so, (c - hw, yl, H), (c - hw, y1, .12), (1, 0), 2 * hw, C['tread'])
+    for x in (c - hw + .07, c + hw - .07):
+        rail(so, (x, yl, H), (x, y1, .12), col=C['rail'], gap=1.6)
+    for x in (c - hw + .4, c + hw - .4):
+        block(so, x - .16, yl + .1, x + .16, yl + .42, 0, H - .26, C['rib'], top=False)
+    block(so, c - hw - .5, y1 - 1.3, c + hw + .5, y1 + .3, 0, .12, C['floor'])
+    # ---- a shallow pool with a white wall on both sides of the stairs
+    for x0, x1 in ((c - 9.6, c - hw - .45), (c + hw + .45, c + 9.6)):
+        p0, p1, t, h = YS - D - 3.1, YS - D - .15, .22, .62
+        for q in ((x0, p0, x1, p0 + t), (x0, p1 - t, x1, p1), (x0, p0 + t, x0 + t, p1 - t), (x1 - t, p0 + t, x1, p1 - t)):
+            block(so, *q[:2], *q[2:], 0, h, C['white'])
+        strip(so, [(x0 + t, p0 + t, .42), (x1 - t, p0 + t, .42)], [(x0 + t, p1 - t, .42), (x1 - t, p1 - t, .42)], C['pool'])
+    # ---- canopy: dark sheets on an arched steel frame
+    R, z0, rise, y0, yf, n = 8.0, 8.75, 1.75, YS - .12, YS - 7.3, 16
+    z = lambda t: z0 + rise * (1 - t * t)
+    T = [2 * i / n - 1 for i in range(n + 1)]
+    line = lambda y, dz: [(c + R * t, y, z(t) + dz) for t in T]
+    strip(so, line(yf, .05), line(y0, .05), C['canopy'])
+    strip(so, line(y0, 0), line(yf, 0), C['under_canopy'])
+    for y in (yf, yf + 1.8, yf + 3.6, yf + 5.4, y0 - .05):      # arched ribs, then the bars across them
+        P = line(y, -.05)
+        for p, q in zip(P[::2], P[2::2]):
+            bar(so, p, q, .07, .09, C['steel'], ends=False)
+    for t in T[::2]:
+        bar(so, (c + R * t, y0, z(t) - .13), (c + R * t, yf, z(t) - .13), .06, .08, C['steel'], up=(0, 0, 1))
+    for d in (-1, 1):                                           # rods that hold the front edge
+        bar(so, (c + d * BAY * 1.5, YS - .4, 13.2), (c + d * BAY * 1.1, yf + 1.8, z(BAY * 1.1 / R) + .05), .05, .05, C['steel'])
+        bar(so, (c + d * (R - .3), YS - .1, 7.6), (c + d * (R - .3), yf + 3.6, z((R - .3) / R) - .15), .07, .07, C['steel'])
+    # ---- white board with the name, and the red plate over the middle door (its text is not readable in any picture, so it stays blank)
+    block(so, c - 2.95, YS - .95, c + 2.95, YS - .72, 10.95, 12.1, C['white'], bottom=True)
+    sheet(so, F, s - 2.95, s + 2.95, 10.95, 12.1, .96, (1, 1, 1), 'board', (5.9, 1.15), (s - 2.95, 10.95), step=99, uneven=0)
+    block(so, c - 1.75, YS - .2, c + 1.75, YS - .02, 8.32, 9.2, C['door'], bottom=True)
+    frame(so, F, s - 1.75, s + 1.75, 8.32, 9.2, .21, .07, lin('#d7ab4c'))
+
+
 def build():
     so, glass = Soup(), []
     zu = lambda y: zside(y) - .42
@@ -131,6 +207,9 @@ def build():
             else:
                 window(so, glass, F, c - 1.53, c + 1.53, 6.33, 8.2, C['curtain'], up=3, across=(7.65,), w=.08)
                 frame(so, F, c - 1.65, c + 1.65, 6.21, 8.32, .045, .12, C['white'])
+            if not north:
+                road_window(so, glass, F, a, b, c, k, mid, i == 5)
+                continue
             louvre(so, glass, F, c - 1.4, c + 1.4, 9.85, 10.7)
             rect(so, F, c - .75, c + .75, 8.65, 8.8, .04, C['floor'])
             if mid:
@@ -208,7 +287,10 @@ def build():
             rail(so, (x0, yo - sy * .06, H), (x1, yo - sy * .06, H), col=C['rail'])
             return tuple(sorted((xt, xt - d * 0)))
         gaps = [(93.4, 98.2), (82.7, 79.0), (71.3, 76.2), (59.8, 54.6)]
-        for k, (xt, xl) in enumerate(gaps):                   # the first ends inside the corner room; the middle pair shares one lower flight
+        if sy < 0:                                                                # the road side has one pair of flights in the middle
+            c = XE - BAY * 5.5 - END
+            gaps = [(c + 7.4, c + 2.7), (c - 7.4, c - 2.7)]
+        for k, (xt, xl) in enumerate(gaps if sy > 0 else []):                   # the first ends inside the corner room; the middle pair shares one lower flight
             stair(xt, xl, k in (1, 3))
         # the rail stays open where a stair begins: a stair lands on the terrace edge just beside its top step
         open_ = sorted((xt - 1.5, xt) if xl > xt else (xt, xt + 1.5) for xt, xl in gaps)
@@ -222,10 +304,13 @@ def build():
         for i in range(1, 11):                                                    # brackets under the terrace
             x = XE - P[i]
             block(so, x - .16, *sorted((y, y + sy * (D - .2)))[:1], x + .16, sorted((y, y + sy * (D - .2)))[1], FLOOR - .6, FLOOR - .3, C['under'], top=False, bottom=True)
+        if sy < 0:
+            continue
         Z = [(75.5, y + sy * .9), (78.3, y + sy * .9), (78.3, ye - sy * .1), (75.5, ye - sy * .1)]      # store under the middle stairs
         block(so, 75.5, min(Z[0][1], Z[2][1]), 78.3, max(Z[0][1], Z[2][1]), 0, 2.55, C['low'], top=False)
         Q = Face((78.3, ye - sy * .1), (75.5, ye - sy * .1)) if sy > 0 else Face((75.5, ye - sy * .1), (78.3, ye - sy * .1))
         rect(so, Q, 1.0, 1.8, .15, 2.2, .03, C['dark'])
+    road_front(so)
     # the room at the north-east corner, with lattice openings; its roof is part of the terrace
     # its upper half is narrower: the first stair lands on the lower half
     x0, xm, y1, zl = 97.55, 99.7, YN + 3.15, 2.78
@@ -251,5 +336,5 @@ def build():
                 p, q = [((x - 101.0), (y - 30.0)) for x, y in (ringp[i], ringp[(i + 1) % n])]
                 so.face([(101.0 + p[0] * k0, 30 + p[1] * k0, z + h0), (101.0 + q[0] * k0, 30 + q[1] * k0, z + h0), (101.0 + q[0] * k1, 30 + q[1] * k1, z + h1), (101.0 + p[0] * k1, 30 + p[1] * k1, z + h1)], mat='steel', col=C['steel'])
         so.face([(x, y, z + 1.6) for x, y in ringp], mat='small', col=C['steel'])
-    lamps = [(XE - BAY * (i + .5), y, 4.3, 45) for i in range(0, 11, 2) for y in (0, 11.5, 25)] + [(XE - BAY * (i + .5), y, 8.4, 26) for i in (2, 5, 8) for y in (YN + 1.4, YS - 1.4)]
+    lamps = [(XE - BAY * (i + .5), y, 4.3, 45) for i in range(0, 11, 2) for y in (0, 11.5, 25)] + [(XE - BAY * (i + .5), y, 8.4, 26) for i in (2, 5, 8) for y in (YN + 1.4, YS - 1.4)] + [(75.5, YS - 4.5, 8.9, 45)]
     return so, glass, dict(lamps=lamps, letter=18.3, size=2048)

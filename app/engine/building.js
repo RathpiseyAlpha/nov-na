@@ -12,7 +12,7 @@ const picture = (url, light) => new THREE.TextureLoader().loadAsync(url).then((t
 
 // every surface picture (tiles, slats, metal) is loaded once and used by all buildings
 const surfaces = new Map(), surface = (url) => { if (!surfaces.has(url)) surfaces.set(url, picture(url)); return surfaces.get(url); };
-const SURFACES = ['tile', 'ledge', 'metal', 'louvre', 'lattice', 'sign'];
+const SURFACES = ['tile', 'ledge', 'metal', 'louvre', 'lattice', 'sign', 'board'];
 
 // a simple sky with a tree line, only for reflections in glass and steel
 const skies = new Map();

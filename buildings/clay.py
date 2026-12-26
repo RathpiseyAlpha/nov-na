@@ -5,7 +5,7 @@ from mathutils import Matrix, Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 ids, out, cams = sys.argv[sys.argv.index('--') + 1:]
 bpy.ops.wm.read_factory_settings(use_empty=True)
-COL = dict(plain=(.8, .8, .78), small=(.88, .88, .88), tile=(.72, .42, .28), ledge=(.35, .34, .32), metal=(.6, .62, .6), metal2=(.6, .62, .6), steel=(.55, .6, .65), louvre=(.42, .37, .3), lattice=(.5, .5, .45), sign=(.6, .1, .08))
+COL = dict(plain=(.8, .8, .78), small=(.88, .88, .88), tile=(.72, .42, .28), ledge=(.35, .34, .32), metal=(.6, .62, .6), metal2=(.6, .62, .6), steel=(.55, .6, .65), louvre=(.42, .37, .3), lattice=(.5, .5, .45), sign=(.6, .1, .08), board=(.95, .95, .95))
 
 
 def mesh(name, faces, color):

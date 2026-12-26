@@ -80,7 +80,7 @@ cam.data.sensor_fit = 'HORIZONTAL'
 cam.data.sensor_width = 36
 cameras = {n:(q,w,h) for n,q,w,h in json.loads((HERE.parent/'references/ground-cameras.json').read_text())}
 cameras.update({
-    'elevation': ([99,36.2,11.7,0,0,1120,1120,520],2240,1040),
+    'elevation': ([99,36.2,12.6,0,0,1120,1120,560],2240,1120),
     'detail': ([99,36.2,2.23,0,0,900,900,390],1800,780),
     'scale': ([119.5, 34.4, 1.6, .25, .047, 1530,800,515],1600,1000),
     'front': ([103.8,36.2,1.6,0,.194,1170,800,595],1600,1000),
