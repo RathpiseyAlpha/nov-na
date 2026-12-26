@@ -68,7 +68,50 @@ async function addInstancedBuilding(model, id, base, first) {
   };
 }
 
+// Load the complete entrance before hiding any of the simple campus geometry.
+async function addEntrance(model, base, first) {
+  const { MeshoptDecoder } = await import('three/addons/libs/meshopt_decoder.module.js');
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const { scene } = await loader.loadAsync(base + 'entrance.glb');
+  const parts = new Map();
+  scene.traverse(o => {
+    if (!o.isMesh) return;
+    parts.set(o.material.name, o);
+    o.castShadow = o.receiveShadow = true;
+  });
+  for (const key of ['hall', 'lit', 'windows', 'signs', 'crest', 'grounds', 'canopy', 'people']) {
+    if (!parts.has(key)) throw new Error('Missing entrance part ' + key);
+  }
+  const hall = parts.get('hall'), canopy = parts.get('canopy');
+  // Match the map's tree stencil so the blue line stays visible through foliage.
+  canopy.renderOrder = 3;
+  Object.assign(canopy.material, { stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc });
+  const old = model.list.find(b => b.id === 'A');
+  old.group.traverse(o => o.layers.set(1));
+  old.group.parent.add(scene);
+  old.height = 16.6;
+  old.letterMesh.position.y = old.height + .26;
+  model.replaceForecourt(canopy);
+  model.renderer.shadowMap.needsUpdate = true;
+  function setLight(name) {
+    const night = name === 'evening';
+    parts.get('lit').material.emissive.set(night ? '#ffca82' : '#000000');
+    parts.get('lit').material.emissiveIntensity = .76;
+    parts.get('signs').material.emissive.setScalar(night ? .045 : 0);
+    model.draw();
+  }
+  function setGoal(value) {
+    // Keep the gate, crest, planting and vehicles in their original colours.
+    hall.material.color.set(value ? '#ffb800' : '#ffffff');
+    hall.material.emissive.set(value ? '#703700' : '#000000');
+    model.draw();
+  }
+  setLight(first);
+  return { setLight, setGoal };
+}
+
 export async function addBuilding(model, id, base, { small = false, light: first = 'day' } = {}) {
+  if (id === 'A') return addEntrance(model, base, first);
   if (id === 'B' || id === 'J') return addInstancedBuilding(model, id, base, first);
   const old = model.list.find((b) => b.id === id), scene = old.group.parent.parent, letter = old.letterMesh, renderer = model.renderer;
   const tag = small ? '-small' : '';

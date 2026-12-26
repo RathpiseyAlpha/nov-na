@@ -12,6 +12,10 @@
   "start": "main",
   "models": [
     {
+      "building": "A",
+      "path": "a/"
+    },
+    {
       "building": "B",
       "path": "b/"
     },

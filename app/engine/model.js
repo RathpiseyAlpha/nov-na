@@ -161,7 +161,7 @@ function makeBuilding(b) {
     if (b.id === 'A') {
       s.ring(p, inset(p, .35), top - .02, top + .5, C.trim);
       for (const r of [[-151.2, -4.6, -112, 8.6], [-112, -4.6, -70, 8.8], [-70, -4.5, -28, 9.2], [-27.6, -4, 5, 11.9], [5.2, -3.8, 42, 12.3]]) gable(s, r, top + .35, 1.7, roofColor, { over: -.1 });
-      letterAt = [-49, 2.3, top + 2.3]; top += 2;
+      letterAt = [1.25, 0, top + 2.3]; top += 2;
     } else if (b.style === 'barrel') {
       const isJ = b.id === 'J', rise = isJ ? 2.5 : 3;
       if (isJ) top += .1;
@@ -257,6 +257,10 @@ function makeRooms(f) {
 export const roomCentre = (i) => [(ROOMS.cuts[i] + ROOMS.cuts[i + 1]) / 2, (ROOMS.hall + ROOMS.y1) / 2];
 
 // ---------------------------------------------------------------- the ground, painted once on a canvas
+const inEntranceGarden = (x, y) => y < -7 && y > -72 && (
+  (y > -35 && x > -36 && x < 48) || (y <= -35 && x > -23 && x < 24) ||
+  (y < -59 && Math.abs(x + 37) < 7)
+);
 function paintGround(data, small, treeShade = true) {
   const x0 = -197, x1 = 187, y0 = -97.5, y1 = 97.3, k = small ? 5.3 : 10.6, cv = document.createElement('canvas');
   cv.width = Math.round((x1 - x0) * k); cv.height = Math.round((y1 - y0) * k);
@@ -371,7 +375,7 @@ export function createModel(canvas, data, { small = false, onView = () => {}, re
   const uSky = { value: new THREE.Color() }, uTint = { value: new THREE.Color('#fff') };
   const fade = (m) => { m.onBeforeCompile = (s) => { s.uniforms.uSky = uSky; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt;').replace('#include <project_vertex>', '#include <project_vertex>\nvec4 wAt=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwAt=instanceMatrix*wAt;\n#endif\nvAt=(modelMatrix*wAt).xyz;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt;uniform vec3 uSky;').replace('#include <dithering_fragment>', '#include <dithering_fragment>\nfloat away=smoothstep(205.,430.,length(vAt.xz*vec2(1.,1.12)));gl_FragColor.rgb=mix(gl_FragColor.rgb,uSky,.1+.9*away);'); }; return m; };
   const std = (o) => new THREE.MeshStandardMaterial({ roughness: .9, metalness: 0, ...o });
-  const leafy = (m) => { const old = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { old.call(m, s, r); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLeaf;').replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\nvLeaf=(instanceMatrix*vec4(position,1.)).xyz;\n#endif'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLeaf;float h3(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}').replace('#include <color_fragment>', '#include <color_fragment>\nfloat far=1.-smoothstep(.25,1.1,length(fwidth(vLeaf)));float sp=h3(floor(vLeaf*1.7))*.6+h3(floor(vLeaf*3.7+4.))*.4;diffuseColor.rgb*=1.+(sp-.5)*.62*far;'); }; return m; };
+  const leafy = (m) => { const old = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { old.call(m, s, r); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLeaf;').replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\nvLeaf=(instanceMatrix*vec4(position,1.)).xyz;\n#else\nvLeaf=(modelMatrix*vec4(position,1.)).xyz;\n#endif'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLeaf;float h3(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}').replace('#include <color_fragment>', '#include <color_fragment>\nfloat far=1.-smoothstep(.25,1.1,length(fwidth(vLeaf)));float sp=h3(floor(vLeaf*1.7))*.6+h3(floor(vLeaf*3.7+4.))*.4;diffuseColor.rgb*=1.+(sp-.5)*.62*far;'); }; return m; };
   const yellow = (m) => { m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb*=min(1.05,dot(vColor.rgb,vec3(.34,.46,.2))*1.12+.06);'); }; return m; };  // the destination is one colour, roof included
   const M = { solid: std({ vertexColors: true }), glass: std({ vertexColors: true, roughness: .22, metalness: .1, envMapIntensity: 1.6 }), lit: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), goalSolid: yellow(std({ vertexColors: true, color: PAINT.goal, emissive: PAINT.goal, emissiveIntensity: .1 })), hoverSolid: std({ vertexColors: true, color: '#dfe5ff' }), rooms: std({ vertexColors: true }), city: fade(std({ vertexColors: true })), cityGround: fade(std({})), cityLeaf: leafy(fade(std({ vertexColors: true }))), leaf: leafy(std({ vertexColors: true, roughness: 1 })), palm: std({ vertexColors: true, side: THREE.DoubleSide, roughness: 1 }), thing: std({ vertexColors: true, roughness: .5 }) };
 
@@ -383,11 +387,15 @@ export function createModel(canvas, data, { small = false, onView = () => {}, re
   const [gx0, gy0, gx1, gy1] = paint.box, sg = new THREE.ShapeGeometry(new THREE.Shape(data.campus.map((q) => new THREE.Vector2(...q)))), sp = sg.attributes.position, su = sg.attributes.uv;
   for (let i = 0; i < sp.count; i++) su.setXY(i, (sp.getX(i) - gx0) / (gx1 - gx0), (sp.getY(i) - gy0) / (gy1 - gy0));
   sg.rotateX(-Math.PI / 2); const groundMat = std({ map: tex }), ground = new THREE.Mesh(sg, groundMat); ground.receiveShadow = true; root.ground.add(ground);
-  const edge = new Mesh(), campus = ccw(data.campus); edge.prism(campus, -.5, 0, C.trim, { top: false });
+  const frontage = new Mesh(), edge = new Mesh(), campus = ccw(data.campus); edge.prism(campus, -.5, 0, C.trim, { top: false });
   // the campus wall, open at the three entrances
   const gates = data.places.filter((p) => p.kind === 'gate').map((p) => p.p);
-  campus.forEach((a, i) => { const b = campus[(i + 1) % campus.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]), t = Math.atan2(b[1] - a[1], b[0] - a[0]), n = Math.max(1, Math.round(L / 3)); for (let k = 0; k < n; k++) { const s = (k + .5) / n, x = a[0] + (b[0] - a[0]) * s, y = a[1] + (b[1] - a[1]) * s; if (gates.some((g) => Math.hypot(g[0] - x, g[1] - y) < 9)) continue; edge.box(x - Math.sin(t) * .3, y + Math.cos(t) * .3, 0, 1.5, L / n + .02, .22, t, C.trim); } });
+  campus.forEach((a, i) => { const b = campus[(i + 1) % campus.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]), t = Math.atan2(b[1] - a[1], b[0] - a[0]), n = Math.max(1, Math.round(L / 3)); for (let k = 0; k < n; k++) { const s = (k + .5) / n, x = a[0] + (b[0] - a[0]) * s, y = a[1] + (b[1] - a[1]) * s; if (gates.some((g) => Math.hypot(g[0] - x, g[1] - y) < 9)) continue; (y < -60 && Math.abs(x) < 39 ? frontage : edge).box(x - Math.sin(t) * .3, y + Math.cos(t) * .3, 0, 1.5, L / n + .02, .22, t, C.trim); } });
   const e = new THREE.Mesh(edge.build(), M.solid); e.castShadow = e.receiveShadow = true; root.ground.add(e);
+
+  const frontWall = new THREE.Mesh(frontage.build(), M.solid);
+  frontWall.castShadow = frontWall.receiveShadow = true;
+  root.ground.add(frontWall);
 
   // city
   const ct = new THREE.CanvasTexture(paintCity(data)); ct.colorSpace = THREE.SRGBColorSpace; ct.anisotropy = 4; M.cityGround.map = ct;
@@ -433,7 +441,29 @@ export function createModel(canvas, data, { small = false, onView = () => {}, re
   const cars = [], motos = [], shades = ['#ffffff', '#f2f2f0', '#d8dbdc', '#5b6468', '#33393c', '#aab3b6', '#e9e4da'];
   for (const [a, b, y, , full, kind] of data.bays) for (let x = a + (kind === 'car' ? 1.3 : .4); x < b; x += kind === 'car' ? 2.6 : .85) if (rng() < full) (kind === 'car' ? cars : motos).push({ x, y: y + (rng() - .5) * .5, s: 1, turn: Math.PI / 2 + (rng() < .5 ? Math.PI : 0) + (rng() - .5) * .08, color: shades[(rng() * shades.length) | 0] });
   for (const [x, a, b] of data.baysNS) for (let y = a; y < b; y += .85) if (rng() < .8 && Math.abs(y - 40.5) > 3) motos.push({ x, y, s: 1, turn: (rng() - .5) * .1, color: ['#33393c', '#b5483f', '#ffffff', '#5b6468', '#3f5f8a'][(rng() * 5) | 0] });
-  spread(carShape(), M.thing, cars, root.things); spread(motoShape(), M.thing, motos, root.things);
+  const parkedCars = spread(carShape(), M.thing, cars, root.things); spread(motoShape(), M.thing, motos, root.things);
+
+  // Remove only the instances the loaded entrance replaces. Preserve all other
+  // transforms and colours, including the original vehicle and tree randomisation.
+  function replaceForecourt(canopy) {
+    leafy(canopy.material);
+    frontWall.visible = false;
+    function filter(mesh, replaced) {
+      const matrix = new THREE.Matrix4(), colour = new THREE.Color();
+      let kept = 0;
+      for (let i = 0; i < mesh.count; ++i) {
+        mesh.getMatrixAt(i, matrix);
+        if (replaced(matrix.elements[12], -matrix.elements[14])) continue;
+        mesh.getColorAt(i, colour);
+        mesh.setMatrixAt(kept, matrix);
+        mesh.setColorAt(kept++, colour);
+      }
+      mesh.count = kept;
+      mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true;
+    }
+    root.trees.children.forEach(m => filter(m, inEntranceGarden));
+    filter(parkedCars, (x, y) => y < -34 && x >= -73 && x < 78);
+  }
 
   // evening: pools of lamp light along the paths
   { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,214,150,.85)'); r.addColorStop(.35, 'rgba(255,196,120,.34)'); r.addColorStop(1, 'rgba(255,190,110,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64);
@@ -506,7 +536,14 @@ export function createModel(canvas, data, { small = false, onView = () => {}, re
   const views = {
     campus: () => frame(corners([[-197, -92], [187, 97]], 8), upright() ? 1.36 : .2, upright() ? .62 : .86, 1.02), top: () => frame(corners([[-197, -97], [187, 97]]), upright() ? Math.PI / 2 : 0, .001, 1.03),
     building: (b) => frame([...corners(b.p, b.height + 5), ...(points ? [new V(points[points.length - 1][0], 0, -points[points.length - 1][1])] : [])], upright() ? .9 : -.42, .95, 1.5), floor: (f) => frame(corners([[ROOMS.x0 - 1, 42], [ROOMS.x1 + 1, 57]], levelY(f)).map((v) => v.setY(levelY(f))), upright() ? 1.25 : -.16, upright() ? .5 : .66, 1.12),
-    route: () => frame([...points.map((q) => new V(q[0], 0, -q[1])), ...(goal ? corners(goal.p, goal.height) : [])], upright() ? 1.36 : .16, upright() ? .6 : .82, 1.16), leg: (a, b) => { const m = Math.atan2(b[1] - a[1], b[0] - a[0]); return frame([a, b, [(a[0] + b[0]) / 2 + 12, (a[1] + b[1]) / 2], [(a[0] + b[0]) / 2 - 12, (a[1] + b[1]) / 2]].map((q) => new V(q[0], 0, -q[1])), m - Math.PI / 2, .84, 1.45); },
+    route: () => {
+      // A's long west wing would shrink the short entrance walk to a few pixels.
+      if (goal?.id === 'A' && Math.abs(points[0][0]) < 2 && points[0][1] < -65) {
+        return frame([...corners([[-17, -9], [20, 6]], 20), ...corners([[-12, -72], [15, -35]], 6)], .04, .84, 1.17);
+      }
+      return frame([...points.map((q) => new V(q[0], 0, -q[1])), ...(goal ? corners(goal.p, goal.height) : [])], upright() ? 1.36 : .16, upright() ? .6 : .82, 1.16);
+    },
+    leg: (a, b) => { const m = Math.atan2(b[1] - a[1], b[0] - a[0]); return frame([a, b, [(a[0] + b[0]) / 2 + 12, (a[1] + b[1]) / 2], [(a[0] + b[0]) / 2 - 12, (a[1] + b[1]) / 2]].map((q) => new V(q[0], 0, -q[1])), m - Math.PI / 2, .84, 1.45); },
   };
 
   // ---- drawing only when something changes
@@ -539,7 +576,7 @@ export function createModel(canvas, data, { small = false, onView = () => {}, re
   }
   setLight('day');
   return {
-    list, H, views, setRoute, setLight, setCity, setGoal, setHover, setFloor, fly, resize, project, pick, draw, wake, still, onDraw: (f) => hooks.push(f), levelY, renderer,
+    list, H, views, replaceForecourt, setRoute, setLight, setCity, setGoal, setHover, setFloor, fly, resize, project, pick, draw, wake, still, onDraw: (f) => hooks.push(f), levelY, renderer,
     zoom: (k) => { const v = now(); v.d = Math.max(controls.minDistance, Math.min(controls.maxDistance, v.d * k)); fly(v, 260); }, north: () => { const v = now(); v.az = -NORTH; fly(v, 500); }, look: now,
     walk: (on, end, speed = 26) => { walking = { d: 0, speed, az: at(0).dir - Math.PI / 2, on, end }; draw(); }, stop: () => { if (walking) { const f = walking.end; walking = null; f && f(false); } }, get walking() { return !!walking; }, info: () => renderer.info.render, controls,
   };
