@@ -8,7 +8,7 @@ import math
 from kit import Soup, Path, arc, wall, strip, flat, block, bar, ring, tank, lin, noise, tone
 
 CX, CY = 143.0, 36.2                       # centre of the round tower
-FL = 4.0                                   # estimated from courtyard slab spacing, not surveyed
+FL = 4.4                                   # estimated from courtyard slab spacing, not surveyed
 STEM = 4 * FL + .35                        # ground and three upper galleries
 LOW = 3 * FL + .35                         # ground and two upper galleries
 TOP = 5 * FL - .2                          # open base and four rows on the tower

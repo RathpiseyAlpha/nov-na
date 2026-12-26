@@ -31,7 +31,7 @@ for image in bpy.data.images:
 uv = objects['matte'].data.uv_layers['Light']
 assert all(0 <= c <= 1 for l in uv.data for c in l.uv)
 assert near(max(v.co.z for v in objects['small'].data.vertices), TOP+3.3)
-assert (FL, LOW, STEM, TOP) == (4., 12.35, 16.35, 19.8), 'Update the height annotations'
+assert all(map(near, (FL, LOW, STEM, TOP), (4.4, 13.55, 17.95, 21.8))), 'Update the height annotations'
 for x,y,_,_,_ in PEOPLE:
     zz = [v.co.z for v in objects['people'].data.vertices if abs(v.co.x-x)<.75 and abs(v.co.y-y)<.75]
     assert near(min(zz),0) and near(max(zz),HEIGHT)

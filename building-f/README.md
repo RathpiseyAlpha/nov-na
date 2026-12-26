@@ -39,7 +39,7 @@ Blender 4.5.18 is in `../tools/blender` (about 880 MB, downloaded from blender.o
 
 ## What the model assumes
 
-The 4 m floor spacing gives roof decks of 12.35 m, 16.35 m and 19.8 m. The fins reach 23.1 m. These heights agree visually with an approximate camera fit to the courtyard slab edges. The fit uses the same edges for alignment and cannot establish real heights independently. Obtain a measured distance and a second photograph for validation.
+The 4.4 m floor spacing gives roof decks of 13.55 m, 17.95 m and 21.8 m. The fins reach 25.1 m. These heights agree visually with an approximate camera fit to the courtyard slab edges. The fit uses the same edges for alignment and cannot establish real heights independently. Obtain a measured distance and a second photograph for validation.
 
 The entrance has two 14 cm steps and a 2.13 m door beneath a 50 cm transom. The exact door layout, mirrored north stair, passage depth, room spacing, windows on the unseen elevations and eastern step remain estimates. The south plaque stays blank pending a readable photo. The people give a standard comparison in both versions. They are illustrative and excluded from the permanent lighting bake.
 

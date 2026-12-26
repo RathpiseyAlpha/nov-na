@@ -86,7 +86,7 @@ details{border-top:1px solid #d4dde7;padding:12px 0}
 <p>The planter foot at (270, 491) approximates the ground beneath the balcony face. Projecting it towards the right vanishing point places the base at x = 601, <span id="base"></span>. The planter may project forward and the ground may slope. Move the ground line to test that assumption.</p>
 <p>For each vertical, let b be ground level, h the local horizon and v the vertical vanishing point. A point y is (b − y) / (b − h) × (v − h) / (v − y) camera heights above ground. The walker supplies camera height in metres. The slab undersides at y = 373, 273 and 175 span two storeys. The top of the solid roof edge is at y = 145, below the rail.</p>
 <p>In the second image, the left glazing edge and right stair wall converge near y = −4300. The slim window heads at y = 210, 278, 349 and 422 provide three nearly equal intervals after perspective correction. From the partly obscured pavement near y = 568 to the underside near y = 205 is about 4.99 intervals. Multiplying by the courtyard spacing transfers the first photo's scale. Both views rely on the same assumed human height.</p>
-<p>Model dimensions are from <code>building-f/model.py</code> at 558d852. Both photos predate the current model. A measured distance between two balcony slabs would provide a better scale.</p>
+<p>Model dimensions are from <code>building-f/model.py</code> with 4.4 m floor spacing. Both photos predate the current model. A measured distance between two balcony slabs would provide a better scale.</p>
 </details>
 <a href="https://fedoraproject.org/wiki/FUDCon:Bid_for_PhnomPenh_2015">Fedora conference photo archive</a>
 <script>
@@ -122,8 +122,8 @@ function update() {
   el('wingLabel').textContent = 'Solid roof edge · '+metres(a.wing);
   el('towerLabel').textContent = 'Approx. '+metres(a.underside);
   el('results').innerHTML = [
-    ['Floor spacing',a.floor,4], ['South wing roof edge',a.wing,12.35],
-    ['Tower roof underside',a.underside,19.46], ['Tower deck (inferred)',a.deck,19.80]
+    ['Floor spacing',a.floor,4.4], ['South wing roof edge',a.wing,13.55],
+    ['Tower roof underside',a.underside,21.46], ['Tower deck (inferred)',a.deck,21.80]
   ].map(([name,value,model]) => {
     const pct = Math.round(100*(value/model-1));
     return '<tr><th scope="row">'+name+'</th><td>'+metres(value)+'</td><td>'+model.toFixed(2)+' m</td><td>'+(pct>0?'+':'')+pct+'%</td></tr>';

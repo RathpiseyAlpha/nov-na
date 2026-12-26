@@ -56,9 +56,11 @@ export async function addBuilding(model, id, base, { small = false, light: first
   const ground = new THREE.Mesh(gg, gm); ground.renderOrder = -1; group.add(ground); info.calls++;
   scene.add(group);
 
+  const oldHeight = old.height, roof = glb.scene.userData.roofDeckM ?? oldHeight;
   const yOld = letter ? letter.position.y : 0; let on = true, light = first;
   const redraw = () => { renderer.shadowMap.needsUpdate = true; model.draw(); };
-  function show(v) { on = v; group.visible = v; old.group.visible = !v; if (letter) letter.position.y = v ? 20.16 : yOld; redraw(); }
+  function show(v) { on = v; group.visible = v; old.group.visible = !v; old.height = v ? roof : oldHeight;
+    if (letter) letter.position.y = v ? roof + .36 : yOld; redraw(); }
   async function setLight(name) {
     light = name;
     if (!pics[name]) { const p = await Promise.all([picture(`${base}light-${name}${tag}.webp`, true), picture(`${base}ground-${name}.webp`, true)]); p.forEach((t) => { t.channel = 1; }); pics[name] = p; env[name] = sky(renderer, name !== 'day'); if (light !== name) return; }

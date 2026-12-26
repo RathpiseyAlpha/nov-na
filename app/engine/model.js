@@ -85,7 +85,7 @@ const levelY = (f) => (f <= 0 ? 0 : G0 + (f - 1) * FH);
 
 // ---------------------------------------------------------------- one building
 function storey(solid, glass, lit, p, f, o) {
-  const y0 = levelY(f), y1 = levelY(f + 1), open = f === 0 && o.stilts;
+  const level = o.level || levelY, y0 = level(f), y1 = level(f + 1), open = f === 0 && o.stilts;
   const body = open ? 2.8 : 1;
   glass.prism(inset(p, body), y0, y1 - .3, open ? C.shade : C.glass, { top: false });
   const sill = f === 0 ? .5 : o.sill;
@@ -143,13 +143,13 @@ const KIT = { step: 4.1, pier: .55, sill: 1.05, lintel: 0 };
 const KITS = {
   A: { ...KIT, stilts: true, sill: 1.35, lintel: .5, pier: .9 }, B: { ...KIT, stilts: true, sill: 1.35, lintel: .5, pier: .9 }, E: { ...KIT, step: 2.5, pier: .35 },
   I: { ...KIT, stilts: true, step: 5.2, pier: 3, sill: 1.3, lintel: .5 }, J: { ...KIT, step: 6.4, pier: 1.1, sill: 1.5, lintel: .3 }, K: { ...KIT, step: 3.2 },
-  F: { ...KIT, step: 3.6, pier: .35, sill: 1.15 }, H: { ...KIT, step: 4, sill: 1.1 },
+  F: { ...KIT, level: f => f * 4.4, step: 3.6, pier: .35, sill: 1.15 }, H: { ...KIT, step: 4, sill: 1.1 },
 };
 
 function makeBuilding(b) {
   const p = ccw(b.p), parts = [], roofColor = C[b.roof], bb = bounds(p), kit = KITS[b.id] || KIT;
   const part = (floor = -1) => { const o = { floor, solid: new Mesh(), glass: new Mesh(), lit: new Mesh() }; parts.push(o); return o; };
-  let top = levelY(b.floors), letterAt = null;
+  let top = (kit.level || levelY)(b.floors), letterAt = null;
   const deck = (m, poly, y, color) => { m.prism(inset(poly, .35), y, y + .05, color, { sides: false }); m.ring(poly, inset(poly, .35), y - .02, y + .95, C.trim); };
 
   if (b.style === 'slab' || b.style === 'barrel') {
@@ -185,7 +185,7 @@ function makeBuilding(b) {
       if (b.id === 'F') {
         const c = [143.2, 36.2], round = circle(...c, 12.9);
         for (let f = 0; f < b.floors + 1; f++) storey(s, m.glass, m.lit, round, f, { ...kit, step: 3 });
-        const t = levelY(b.floors + 1);
+        const t = kit.level(b.floors + 1) - .2;
         deck(s, round, t, roofColor); s.ring(circle(...c, 9.4), circle(...c, 8.9), t + 2.5, t + 2.9, C.trim);
         for (let i = 0; i < 14; i++) { const a = (i / 14) * 2 * Math.PI; s.box(c[0] + 9.15 * Math.cos(a), c[1] + 9.15 * Math.sin(a), t, t + 2.5, .35, .35, a, C.trim); s.box(c[0] + 11 * Math.cos(a), c[1] + 11 * Math.sin(a), t + 2.55, t + 2.8, 3.6, .2, a, C.trim); }
         letterAt = [...c, t + .1]; top = t;

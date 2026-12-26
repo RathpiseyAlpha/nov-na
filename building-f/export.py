@@ -3,6 +3,8 @@
 import bpy, json, os, struct, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); WORK = sys.argv[sys.argv.index('--') + 1]
+sys.path.insert(0, HERE)
+import model
 SCALE = dict(day=1.5, evening=2.0)                 # light stored as 0..1 times this
 bin_, views, acc, meshes, nodes, mats = bytearray(), [], [], [], [], []
 MATN = {}
@@ -74,7 +76,7 @@ if 'people' in O:
 for n in ('glass', 'glass-lit', 'glass-roof'):
     m = O[n].data; P, T, _ = corners(m); write(n, T, P, dict(NORMAL=(normals(m), 5120, 'VEC3', True), COLOR_0=(bytes_(col(m, 'Col') / 2), UB, 'VEC4', True)), n)
 while len(bin_) % 4: bin_ += b'\0'
-doc = dict(asset=dict(version='2.0', generator='campus-guide building-f/export.py'), extensionsUsed=['KHR_mesh_quantization'], extensionsRequired=['KHR_mesh_quantization'], scene=0, scenes=[dict(nodes=list(range(len(nodes))))], nodes=nodes, meshes=meshes, materials=mats, accessors=acc, bufferViews=views, buffers=[dict(byteLength=len(bin_))])
+doc = dict(asset=dict(version='2.0', generator='campus-guide building-f/export.py'), extensionsUsed=['KHR_mesh_quantization'], extensionsRequired=['KHR_mesh_quantization'], scene=0, scenes=[dict(nodes=list(range(len(nodes))), extras=dict(roofDeckM=model.TOP, floorSpacingM=model.FL))], nodes=nodes, meshes=meshes, materials=mats, accessors=acc, bufferViews=views, buffers=[dict(byteLength=len(bin_))])
 j = json.dumps(doc, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4)
 out = os.path.join(HERE, 'site', 'f', 'building-f.glb')
 with open(out, 'wb') as f: f.write(struct.pack('<III', 0x46546C67, 2, 28 + len(j) + len(bin_)) + struct.pack('<II', len(j), 0x4E4F534A) + j + struct.pack('<II', len(bin_), 0x004E4942) + bin_)
