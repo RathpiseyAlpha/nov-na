@@ -45,30 +45,93 @@ x = np.arange(256) % 32; v = np.where(x < 3, 1.04, np.where(x < 6, .87, np.where
 save((v[None, :, None] * (1 + .012 * soft(256, 256, .9))[..., None]) * np.array([219, 220, 214]), 'metal.webp')
 rib_h = np.where(x < 2, 1.0, np.where(x < 4, 1.0 - (x - 1) * 0.45, np.where(x > 30, 0.55, 0.0)))
 save(normal_map(np.repeat(rib_h[None, :], 256, axis=0) + soft(256, 256, 1.1) * 0.02, strength=3.2), 'metal-n.webp', 82)
+# charcoal mosaic column tiles (Building A open hall, verified in Reel 1 3:21-3:31): 12x12 grid w/ subtle red/ochre/blue/white accents
+mh, mw, mk = 256, 256, 16
+mrng = np.random.default_rng(19)
+mbase = np.full((16, 16, 3), np.array([56., 59., 63.])) + mrng.normal(0, 6.0, (16, 16, 1))
+accents = [np.array([152., 46., 38.]), np.array([186., 138., 54.]), np.array([62., 118., 158.]), np.array([216., 214., 208.])]
+for _ in range(28):
+    r0, c0 = int(mrng.integers(0, 16)), int(mrng.integers(0, 16))
+    mbase[r0, c0] = accents[int(mrng.integers(0, len(accents)))]
+mt = np.repeat(np.repeat(mbase, mk, 0), mk, 1)
+my, mx = np.mgrid[:mh, :mw] % mk
+mgrout = (mx < 1) | (my < 1)
+mt = np.where(mgrout[..., None], np.array([34., 36., 39.]), mt)
+save(mt, 'mosaic.webp', 84)
+# expanding silver diamond-mesh accordion grille (Building E ground & east end balcony, Photo 3)
+gh, gw = 256, 256
+gy, gx = np.mgrid[:gh, :gw]
+vbar = (gx % 32) < 4
+diag1 = np.abs(((gx * 2 + gy) % 64) - 32) < 3
+diag2 = np.abs(((gx * 2 - gy) % 64) - 32) < 3
+mesh_mask = vbar | diag1 | diag2
+gcol = np.where(mesh_mask[..., None], np.array([184., 182., 174.]), np.array([38., 46., 44.])) * (1 + .02 * soft(gh, gw, 1.1))[..., None]
+save(gcol, 'grille.webp', 82)
+save(normal_map(mesh_mask.astype(np.float32), strength=3.0), 'grille-n.webp', 82)
 for n in ('tile', 'ledge', 'tile-n', 'ledge-n'):                     # the same as on Building F
     src = os.path.join(HERE, '..', 'building-f', 'site', 'f', n + '.webp')
     if os.path.exists(src):
         b = open(src, 'rb').read(); open(os.path.join(OUT, n + '.webp'), 'wb').write(b)
-# Also mirror generated surface textures and normal maps into app/places/itc/surfaces/
-APP_SURF = os.path.join(HERE, '..', 'app', 'places', 'itc', 'surfaces')
-os.makedirs(APP_SURF, exist_ok=True)
-for n in ('tile', 'ledge', 'metal', 'louvre', 'lattice', 'tile-n', 'ledge-n', 'metal-n', 'louvre-n', 'lattice-n'):
-    src = os.path.join(OUT, n + '.webp')
-    if os.path.exists(src):
-        open(os.path.join(APP_SURF, n + '.webp'), 'wb').write(open(src, 'rb').read())
 
 HTML = '''<html><meta charset=utf-8><style>@font-face{font-family:M;src:url(data:font/ttf;base64,%s)}body{margin:0;background:#8f2218}
 div{position:absolute;inset:0;width:1408px;height:124px;box-sizing:border-box;border:7px double #e3b64a;background:linear-gradient(#a32a1d,#8a2016)}
 b,i{position:absolute;left:118px;right:16px;text-align:center;color:#f0c659;font-weight:400;font-style:normal;white-space:nowrap}
 b{font:41px/1.15 M;top:13px;transform:scaleX(1.55)}i{font:700 27px/1 Georgia,serif;letter-spacing:9px;bottom:9px}u{position:absolute;left:34px;top:17px;width:76px;height:76px;border-radius:50%%;background:radial-gradient(#2b7fa8 0 38%%,#f3f1e8 39%% 60%%,#2b6f95 61%%)}</style>
 <div><u></u><b lang=km>វិទ្យាស្ថានបច្ចេកវិទ្យាកម្ពុជា</b><i>INSTITUT DE TECHNOLOGIE DU CAMBODGE</i></div></html>'''
+
+# Building G white upper fascia board: raised 3D royal/cobalt-blue Khmer lettering (Photo 1)
 BOARD = '''<html><meta charset=utf-8><style>@font-face{font-family:M;src:url(data:font/ttf;base64,%s)}body{margin:0;background:#f4f5f3}
-div{width:1040px;height:200px;box-sizing:border-box;border:6px solid #dfe2e0;font:86px/182px M;text-align:center;color:#1d2a30;white-space:nowrap;letter-spacing:6px}</style><div lang=km>សាលសហសិក្សា</div></html>'''
-if sys.argv[1:2] == ['board']:                                       # only the white board on the road side of G:  python textures.py board <font.ttf>
+div{width:1180px;height:220px;box-sizing:border-box;border:8px solid #d7dbd9;box-shadow:inset 0 0 0 3px #fbfbfa;background:linear-gradient(#f8f9f7,#eaedea);
+font:88px/200px M;text-align:center;color:#244c98;white-space:nowrap;letter-spacing:10px;text-shadow:4px 5px 4px rgba(16,32,68,.38),-1px -1px 0 rgba(190,214,255,.65)}</style><div lang=km>សាលសហសិក្សា</div></html>'''
+
+# Building G maroon-crimson & gold plaque over middle door (Photo 1 + campus.json)
+PLAQUE = '''<html><meta charset=utf-8><style>@font-face{font-family:M;src:url(data:font/ttf;base64,%s)}body{margin:0;background:#591410}
+.box{position:relative;width:1120px;height:288px;box-sizing:border-box;background:linear-gradient(180deg,#6e1b14 0%%,#57130f 55%%,#4a0f0c 100%%);
+border:8px solid #b5842e;box-shadow:inset 0 0 0 4px #4a0f0c,inset 0 0 0 7px #e0b34c;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:12px 24px}
+.l1{font:46px/1.35 M;color:#f3cb60;letter-spacing:3px;text-shadow:2px 2px 3px rgba(25,5,4,.65);margin-bottom:6px}
+.l2{font:42px/1.35 M;color:#f3cb60;letter-spacing:1.5px;text-shadow:2px 2px 3px rgba(25,5,4,.65);white-space:nowrap}</style>
+<div class=box><div class=l1 lang=km>សាលសហសិក្សា</div><div class=l2 lang=km>សម្តេចអគ្គមហាសេនាបតីតេជោ ហ៊ុន សែន</div></div></html>'''
+
+# Building B navy-blue & gold e-Learning Center sign (Photo 2)
+SIGN_B = '''<html><meta charset=utf-8><style>body{margin:0;background:#102a5e}
+.box{width:960px;height:260px;box-sizing:border-box;background:linear-gradient(180deg,#153573,#0d2452);border:7px solid #cfa042;
+box-shadow:inset 0 0 0 4px #0e2450,inset 0 0 0 6px #e5be62;display:flex;flex-direction:column;justify-content:center;align-items:center;font-family:'Segoe UI',Arial,sans-serif;color:#dde6f2}
+.l1{font-size:74px;font-weight:700;letter-spacing:1.5px;line-height:1.15;text-shadow:2px 2px 3px rgba(0,0,0,.45)}
+.l2{font-size:52px;font-weight:600;letter-spacing:1px;line-height:1.25;margin-top:8px;color:#cfdbe9}</style>
+<div class=box><div class=l1>e-Learning Center</div><div class=l2>Multimedia Studio</div></div></html>'''
+
+
+def _render_html(html, w, h, out_name, out_size):
     sys.path.insert(0, os.path.join(HERE, '..', 'app', 'tools')); from cdp import Page
-    p = Page('about:blank', 1040, 200); tmp = os.path.join(OUT, 'board.html'); open(tmp, 'w', encoding='utf-8').write(BOARD % base64.b64encode(open(sys.argv[2], 'rb').read()).decode()); p.goto('file:///' + tmp.replace('\\', '/'), 1.5)
-    im = Image.open(io.BytesIO(base64.b64decode(p.call('Page.captureScreenshot', format='png')['data']))).convert('RGB'); p.close(); os.remove(tmp); im.resize((520, 100), 3).save(os.path.join(OUT, 'board.webp'), quality=88, method=6); print('board', im.size); sys.exit()
+    p = Page('about:blank', w, h); tmp = os.path.join(OUT, '_tmp_' + out_name + '.html')
+    open(tmp, 'w', encoding='utf-8').write(html); p.goto('file:///' + tmp.replace('\\', '/'), 1.2)
+    im = Image.open(io.BytesIO(base64.b64decode(p.call('Page.captureScreenshot', format='png')['data']))).convert('RGB')
+    p.close(); os.remove(tmp)
+    im.resize(out_size, Image.LANCZOS).save(os.path.join(OUT, out_name), quality=88, method=6)
+    print(out_name, out_size, os.path.getsize(os.path.join(OUT, out_name)) // 1024, 'KB')
+
+
+def _sync_app():
+    APP_SURF = os.path.join(HERE, '..', 'app', 'places', 'itc', 'surfaces')
+    os.makedirs(APP_SURF, exist_ok=True)
+    for n in ('tile', 'ledge', 'metal', 'louvre', 'lattice', 'mosaic', 'grille', 'board', 'plaque', 'sign', 'sign-b',
+              'tile-n', 'ledge-n', 'metal-n', 'louvre-n', 'lattice-n', 'grille-n'):
+        src = os.path.join(OUT, n + '.webp')
+        if os.path.exists(src):
+            open(os.path.join(APP_SURF, n + '.webp'), 'wb').write(open(src, 'rb').read())
+
+
+if sys.argv[1:2] == ['signs']:                                       # render Building G board, G plaque, and B sign: python textures.py signs <KhmerOSmuol.ttf>
+    font = base64.b64encode(open(sys.argv[2], 'rb').read()).decode()
+    _render_html(BOARD % font, 1180, 220, 'board.webp', (640, 120))
+    _render_html(PLAQUE % font, 1120, 288, 'plaque.webp', (768, 198))
+    _render_html(SIGN_B, 960, 260, 'sign-b.webp', (512, 138))
+    _sync_app(); sys.exit()
+if sys.argv[1:2] == ['board']:
+    font = base64.b64encode(open(sys.argv[2], 'rb').read()).decode()
+    _render_html(BOARD % font, 1180, 220, 'board.webp', (640, 120))
+    _sync_app(); sys.exit()
 if len(sys.argv) > 1:
-    sys.path.insert(0, os.path.join(HERE, '..', 'app', 'tools')); from cdp import Page
-    p = Page('about:blank', 1408, 124); font = base64.b64encode(open(sys.argv[1], 'rb').read()).decode(); tmp = os.path.join(OUT, 'sign.html'); open(tmp, 'w', encoding='utf-8').write(HTML % font); p.goto('file:///' + tmp.replace('\\', '/'), 1.5)
-    im = Image.open(io.BytesIO(base64.b64decode(p.call('Page.captureScreenshot', format='png')['data']))).convert('RGB'); p.close(); os.remove(tmp); im.resize((1024, 90), 3).save(os.path.join(OUT, 'sign.webp'), quality=88, method=6); print('sign', im.size)
+    font = base64.b64encode(open(sys.argv[1], 'rb').read()).decode()
+    _render_html(HTML % font, 1408, 124, 'sign.webp', (1024, 90))
+_sync_app()

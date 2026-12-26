@@ -20,8 +20,8 @@ TOP = 16.6                                 # roof edge of the bar
 SOF, ROOF = 11.85, 12.45                   # front block: ceiling under the roof edge, top of the roof edge
 B1, B2 = 8.05, 8.48                        # beam between its two glazed floors
 
-C = {k: lin(v) for k, v in dict(wall='#e9ebec', white='#f4f5f5', gable='#d9dddd', frame='#ece7da', slat='#e6d6b8', sash='#d4d8d8', red='#dc7d7b', faded='#e2aa9f', seam='#6e2f2c', tile='#a58d78', ground='#d8dcdc', pink='#d8b8a4',
-     floor='#d9cfbe', dark='#3a3836', louv='#c9c8bf', soffit='#e2e2dd', grille='#4a4e50', board='#7a1f1a', ac='#e6e6e2', steel='#c9cfd2', blue='#3f7f9f', coping='#dcdad2', deck='#e0d8cc', joint='#aeb3b2').items()}
+C = {k: lin(v) for k, v in dict(wall='#e9ebec', white='#f4f5f5', gable='#d9dddd', frame='#ece7da', slat='#e6d6b8', sash='#d4d8d8', red='#d68781', faded='#d99d95', seam='#6e2f2c', tile='#a58d78', ground='#d8dcdc', pink='#d8b8a4',
+     floor='#d9cfbe', dark='#3a3836', louv='#c9c8bf', soffit='#e2e2dd', grille='#4a4e50', board='#7a1f1a', ac='#e6e6e2', steel='#c9cfd2', blue='#2256a8', coping='#dcdad2', deck='#e0d8cc', joint='#aeb3b2').items()}
 
 
 def build():
@@ -136,8 +136,16 @@ def build():
         block(so, x - w / 2, -9.0, x + w / 2, -8.45, BASE, UNDER, C['white'], top=False)
         block(so, x - .16, -8.45, x + .16, BY - .2, UNDER - .32, UNDER, C['soffit'], top=False, bottom=True)
         for y in (-4.3, .3, 4.9):
-            block(so, x - .27, y - .27, x + .27, y + .27, BASE, UNDER, C['dark'], top=False)
+            # Interior open-hall columns clad in dark charcoal mosaic tiles with subtle colored accents (Reel 1 3:21-3:31)
+            for cf in (Face((x - .27, y - .27), (x + .27, y - .27)), Face((x + .27, y - .27), (x + .27, y + .27)),
+                       Face((x + .27, y + .27), (x - .27, y + .27)), Face((x - .27, y + .27), (x - .27, y - .27))):
+                sheet(so, cf, 0, cf.L, BASE, UNDER, 0, (1, 1, 1), 'mosaic', (.9, .9), (0, BASE), step=9)
         block(so, x - w / 2, BY - .75, x + w / 2, BY - .3, BASE, UNDER, C['white'], top=False)
+    # Royal-blue 3D capital letter 'A' mounted high on the 2nd column under the entrance sign (Reel 2 0:07, 0:20)
+    ax_col = FX0 + BAY * 6
+    a_col = Face((ax_col - .22, -9.0), (ax_col + .22, -9.0))
+    for bar_s, bar_w, za, zb in ((.10, .06, 3.05, 3.68), (.34, .06, 3.05, 3.68), (.22, .28, 3.62, 3.69), (.22, .22, 3.30, 3.37)):
+        post(so, a_col, bar_s, bar_w, za, zb, 0, .04, C['blue'])
     # rooms that close part of the open hall, and the main stair behind the columns
     block(so, FX0, -3.6, FX0 + 12.8, 6.6, BASE, UNDER, C['ground'], top=False)
     block(so, FX0 + 16.4, -2.2, FX0 + 22, -1.9, BASE, UNDER, C['board'], top=False)

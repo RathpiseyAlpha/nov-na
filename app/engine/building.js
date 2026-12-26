@@ -13,13 +13,14 @@ const picture = (url, light, linear = false) => new THREE.TextureLoader().loadAs
 
 // every surface picture (tiles, slats, metal) and its normal map is loaded once and used by all buildings
 const surfaces = new Map(), surface = (url, linear = false) => { const k = url + (linear ? '|L' : ''); if (!surfaces.has(k)) surfaces.set(k, picture(url, false, linear)); return surfaces.get(k); };
-const SURFACES = ['tile', 'ledge', 'metal', 'louvre', 'lattice', 'sign', 'board'];
+const SURFACES = ['tile', 'ledge', 'metal', 'louvre', 'lattice', 'sign', 'board', 'plaque', 'mosaic', 'grille', 'sign-b'];
 const SURFACE_PBR = {
   tile: { relief: .18, spec: .18 },
   metal: { relief: .22, spec: .28 },
   ledge: { relief: .11, spec: .07 },
   louvre: { relief: .26, spec: .09 },
   lattice: { relief: .22, spec: .07 },
+  grille: { relief: .24, spec: .22 },
 };
 
 // physically inspired tropical sky + cloud/horizon + sun halo panorama for crisp glass and steel reflections

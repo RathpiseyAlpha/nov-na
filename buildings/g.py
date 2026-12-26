@@ -17,7 +17,7 @@ XA, XB = XE - P[8], XE - P[3]              # 63.4 and 87.5: the higher middle pa
 YR = [YS, -3.45, 3.5, 8.0, 14.7, 21.4, YN]                # ribs of the east wall
 BASE, FLOOR, BEAM, LOWN = .4, 5.48, 6.05, 4.55            # open ground floor, terrace, underside of the raised hall, underside of the north bay
 GRO, LED, MLED = 8.79, 11.56, 13.64        # groove, ledge, ledge of the middle part
-C = {k: lin(v) for k, v in dict(wall='#e4e5ea', low='#f1f2f4', white='#f7f7f7', rib='#eceef1', metal='#c6cac5', soffit='#eceded', door='#93452a', sash='#f2f3f3', curtain='#4d5654', floor='#d6cfc0', under='#dfe0df', steel='#d5dadc', ac='#e8e8e4', dark='#3f4648', rail='#e8ebee', lattice='#f4f4f2', canopy='#8f9699', under_canopy='#5d6365', tread='#bfc2bf', pool='#4fa3b5').items()}
+C = {k: lin(v) for k, v in dict(wall='#e4e5ea', low='#f1f2f4', white='#f7f7f7', rib='#eceef1', metal='#c6cac5', soffit='#eceded', door='#6e2e1d', sash='#f2f3f3', curtain='#3f4947', floor='#d6cfc0', under='#dfe0df', steel='#c8cfd3', ac='#e8e8e4', dark='#343a3c', rail='#e4e8eb', lattice='#f4f4f2', canopy='#534842', under_canopy='#3a322e', tread='#cfd2cf', pool='#22657c', coping='#ddd7cc', louver='#383c3c', gold='#d9ae4d', maroon='#5b1510').items()}
 CY, HY = (YS + YN) / 2, 19.43
 D, W = 2.6, 1.5                            # the terrace, and the stairs in front of it
 
@@ -56,14 +56,14 @@ def curved(so, x0, x1, y0f, y1f, z, along, col, thick=.42, n=20):
             strip(so, [(x, a, z(x) - thick), (x, b, z(x) - thick)], [(x, a, z(x) + .05), (x, b, z(x) + .05)], C['white'])
 
 
-def rib(so, F, s, z0, z1, d0, d1, start, w=.34, n=9):
-    """an upright that bends outwards towards the roof"""
+def rib(so, F, s, z0, z1, d0, d1, start, w=.42, n=6, power=1.05):
+    """cantilevered concrete corbel bracket flaring outward linearly to support the overhanging curved roof (Photo 1)"""
     s = min(max(s, w / 2), F.L - w / 2)
     P = []
     for i in range(n + 1):
         z = z0 + (z1 - z0) * i / n
-        t = max(0, (z - start) / (z1 - start))
-        P.append((d0 + (d1 - d0) * t ** 1.9, z))
+        t = max(0, (z - start) / max(z1 - start, 1e-4))
+        P.append((d0 + (d1 - d0) * (t ** power), z))
     for (o, z), (p, y) in zip(P, P[1:]):
         for q in ([F(s - w / 2, z, 0), F(s - w / 2, z, o), F(s - w / 2, y, p), F(s - w / 2, y, 0)], [F(s - w / 2, z, o), F(s + w / 2, z, o), F(s + w / 2, y, p), F(s - w / 2, y, p)], [F(s + w / 2, z, o), F(s + w / 2, z, 0), F(s + w / 2, y, 0), F(s + w / 2, y, p)]):
             so.face(q, mat='small', col=C['rib'])
@@ -85,31 +85,38 @@ def cooler(so, F, s, z, o=.05):
 
 
 def road_window(so, glass, F, a, b, c, kind, mid, board):
-    """the upper half of one bay on the road side: a tall opening, half glass and half slats, over a small ledge"""
-    run(so, F, a + .17, b - .17, [(0, GRO + .1), (.28, GRO + .13), (.28, GRO + .27), (0, GRO + .27)], C['white'])
-    if board:                                                  # behind the white board only the upper part is open
-        louvre(so, glass, F, c - 1.4, c + 1.4, 12.5, 13.9)
+    """upper road-side bay (Photo 1): 3-part horizontal band with dark bronze horizontal louver center panel + flanking frosted/tinted glass"""
+    run(so, F, a + .18, b - .18, [(0, GRO + .08), (.34, GRO + .12), (.34, GRO + .28), (0, GRO + .28)], C['white'])
+    if board:                                                  # behind the raised white board: tall dark louver + glass strip
+        window(so, glass, F, c - 1.55, c + 1.55, 9.55, 13.85, C['sash'], up=1, across=(11.5,), w=.08)
+        for j in range(18):
+            z = 9.65 + j * .22
+            rect(so, F, c - 1.50, c + .15, z, z + .11, .06, C['louver'])
         return
-    z0, z1 = 9.55, 13.95 if mid else 12.75
-    p, q = (c - 1.6, c + 1.6) if mid else (c - 1.75, c + 1.75)
-    m = [p + (q - p) * .36] if mid else [p + (q - p) * .27, p + (q - p) * .73]
-    window(so, glass, F, p, q, z0, z1, C['sash'], across=(z0 + (z1 - z0) * .33, z0 + (z1 - z0) * .67), w=.09)
-    s, e = (m[0], q) if mid else (m[0], m[1])                  # the slats
-    n = round((z1 - z0) / .3)
+    z0, z1 = 9.55, 13.95 if mid else 12.65
+    p, q = (c - 1.72, c + 1.72) if mid else (c - 1.90, c + 1.90)
+    m = [p + (q - p) * .28, p + (q - p) * .72] if not mid else [p + (q - p) * .42]
+    window(so, glass, F, p, q, z0, z1, C['sash'], across=(z0 + (z1 - z0) * .5,), w=.09)
+    s, e = (p + .06, m[0]) if mid else (m[0], m[1])            # dark charcoal-bronze closely spaced horizontal louvers (Photo 1)
+    n = round((z1 - z0) / .18)
     for j in range(n):
-        z = z0 + .1 + (z1 - z0 - .2) * j / n
-        rect(so, F, s, e, z, z + .17, .06, C['metal'])
+        z = z0 + .08 + (z1 - z0 - .16) * j / max(n, 1)
+        rect(so, F, s, e, z, z + .095, .065, C['louver'])
     for u in m:
-        rect(so, F, u - .05, u + .05, z0, z1, .07, C['sash'])
+        rect(so, F, u - .05, u + .05, z0, z1, .075, C['sash'])
 
 
 def road_front(so):
-    """canopy, board, red plate, wide stairs and pool in the middle of the road side (sizes ASSUMED)"""
-    c = XE - BAY * 5.5 - END                                   # the middle bay
+    """Photo-verified south road facade of Building G:
+    - Original measured/accurate T-shaped grand staircase (two upper terrace flights meeting a central landing + one wide front flight)
+    - Wide sandstone-coping reflecting pools flanking both sides of the central staircase
+    - Arched translucent smoked-bronze polycarbonate canopy on 3D open-web steel Warren trusses + tension cables
+    - Raised white board with 3D blue Khmer text ('សាលសហសិក្សា') & maroon-and-gold Samdech Techo Hun Sen plaque over center door"""
+    c = XE - BAY * 5.5 - END                                   # center bay (Bay 5)
     F = Face((XW, YS), (XE, YS))
     s = c - XW
     ye = YS - D
-    # ---- two flights come down along the terrace to a landing, one wide flight goes on to the road
+    # ---- Original accurate grand central staircase: two flights along the terrace to a central landing, one wide flight down to the road
     H, hw, w = 2.78, 2.7, 1.8
     yl = ye - w
     for d in (-1, 1):
@@ -130,33 +137,68 @@ def road_front(so):
     for x in (c - hw + .4, c + hw - .4):
         block(so, x - .16, yl + .1, x + .16, yl + .42, 0, H - .26, C['rib'], top=False)
     block(so, c - hw - .5, y1 - 1.3, c + hw + .5, y1 + .3, 0, .12, C['floor'])
-    # ---- a shallow pool with a white wall on both sides of the stairs
-    for x0, x1 in ((c - 9.6, c - hw - .45), (c + hw + .45, c + 9.6)):
-        p0, p1, t, h = YS - D - 3.1, YS - D - .15, .22, .62
-        for q in ((x0, p0, x1, p0 + t), (x0, p1 - t, x1, p1), (x0, p0 + t, x0 + t, p1 - t), (x1 - t, p0 + t, x1, p1 - t)):
-            block(so, *q[:2], *q[2:], 0, h, C['white'])
-        strip(so, [(x0 + t, p0 + t, .42), (x1 - t, p0 + t, .42)], [(x0 + t, p1 - t, .42), (x1 - t, p1 - t, .42)], C['pool'])
-    # ---- canopy: dark sheets on an arched steel frame
-    R, z0, rise, y0, yf, n = 8.0, 8.75, 1.75, YS - .12, YS - 7.3, 16
+    # ---- Flanking shallow reflecting pools with rounded front corners and wide sandstone bench coping on both sides of the central stairs
+    py0, py1 = ye - 3.6, ye - .15
+    rc, cw, ph = .95, .36, .58
+    def rrect(x0, y0, x1, y1, r, seg=6):
+        pts = []
+        for i in range(seg + 1):
+            a = math.pi + (math.pi / 2) * i / seg
+            pts.append((x0 + r + r * math.cos(a), y0 + r + r * math.sin(a)))
+        for i in range(seg + 1):
+            a = -math.pi / 2 + (math.pi / 2) * i / seg
+            pts.append((x1 - r + r * math.cos(a), y0 + r + r * math.sin(a)))
+        pts += [(x1, y1), (x0, y1)]
+        return pts
+    for px0, px1 in ((c - 10.2, c - hw - .45), (c + hw + .45, c + 10.2)):
+        outer = rrect(px0, py0, px1, py1, rc)
+        inner = rrect(px0 + cw, py0 + cw, px1 - cw, py1 - cw, max(.2, rc - cw))
+        wall(so, Path(outer + [outer[0]]), 0, ph, C['coping'])
+        wall(so, Path((inner + [inner[0]])[::-1]), .32, ph, C['white'])
+        for i in range(len(outer)):
+            j = (i + 1) % len(outer)
+            so.face([(*outer[i], ph), (*outer[j], ph), (*inner[j], ph), (*inner[i], ph)], mat='small', col=C['coping'])
+        strip(so, [(px0 + cw, py0 + cw, .44), (px1 - cw, py0 + cw, .44)], [(px0 + cw, py1 - cw, .44), (px1 - cw, py1 - cw, .44)], C['pool'])
+    # ---- Front sidewalk silver chain stanchion posts flanking the stairs along the reflection pools (Photo 1)
+    for k in range(11):
+        px = c - 13.5 + k * 2.7
+        if abs(px - c) > hw + 1.0:
+            bar(so, (px, py0 - .75, .02), (px, py0 - .75, .78), .045, .045, C['steel'], up=(1, 0, 0))
+    # ---- Translucent smoked-bronze arched polycarbonate canopy on 3D open-web steel Warren trusses (Photo 1)
+    R, z0, rise, y0, yf, n = 8.4, 7.95, 1.68, YS - .12, YS - 7.1, 18
     z = lambda t: z0 + rise * (1 - t * t)
     T = [2 * i / n - 1 for i in range(n + 1)]
     line = lambda y, dz: [(c + R * t, y, z(t) + dz) for t in T]
-    strip(so, line(yf, .05), line(y0, .05), C['canopy'])
-    strip(so, line(y0, 0), line(yf, 0), C['under_canopy'])
-    for y in (yf, yf + 1.8, yf + 3.6, yf + 5.4, y0 - .05):      # arched ribs, then the bars across them
-        P = line(y, -.05)
-        for p, q in zip(P[::2], P[2::2]):
-            bar(so, p, q, .07, .09, C['steel'], ends=False)
-    for t in T[::2]:
-        bar(so, (c + R * t, y0, z(t) - .13), (c + R * t, yf, z(t) - .13), .06, .08, C['steel'], up=(0, 0, 1))
-    for d in (-1, 1):                                           # rods that hold the front edge
-        bar(so, (c + d * BAY * 1.5, YS - .4, 13.2), (c + d * BAY * 1.1, yf + 1.8, z(BAY * 1.1 / R) + .05), .05, .05, C['steel'])
-        bar(so, (c + d * (R - .3), YS - .1, 7.6), (c + d * (R - .3), yf + 3.6, z((R - .3) / R) - .15), .07, .07, C['steel'])
-    # ---- white board with the name, and the red plate over the middle door (its text is not readable in any picture, so it stays blank)
-    block(so, c - 2.95, YS - .95, c + 2.95, YS - .72, 10.95, 12.1, C['white'], bottom=True)
-    sheet(so, F, s - 2.95, s + 2.95, 10.95, 12.1, .96, (1, 1, 1), 'board', (5.9, 1.15), (s - 2.95, 10.95), step=99, uneven=0)
-    block(so, c - 1.75, YS - .2, c + 1.75, YS - .02, 8.32, 9.2, C['door'], bottom=True)
-    frame(so, F, s - 1.75, s + 1.75, 8.32, 9.2, .21, .07, lin('#d7ab4c'))
+    # Canopy glazing sheet (smoked bronze polycarbonate)
+    strip(so, line(yf, .04), line(y0, .04), C['canopy'])
+    strip(so, line(y0, -.01), line(yf, -.01), C['under_canopy'])
+    # 4 curved 3D open-web steel Warren arched trusses (top chord, bottom chord, diagonal lacing)
+    for y in (yf + .08, yf + 2.35, yf + 4.65, y0 - .15):
+        P_hi = line(y, -.04)
+        P_lo = line(y, -.38)
+        for p, q in zip(P_hi, P_hi[1:]):
+            bar(so, p, q, .055, .065, C['dark'], ends=False)
+        for p, q in zip(P_lo[1:-1], P_lo[2:-1]):
+            bar(so, p, q, .045, .055, C['dark'], ends=False)
+        # Diagonal & vertical Warren truss web struts between chords (up=(0,1,0) avoids cross-product singularity on vertical struts)
+        for i in range(1, len(P_hi) - 2):
+            bar(so, P_hi[i], P_lo[i + (1 if i % 2 == 0 else 0)], .028, .028, C['dark'], up=(0, 1, 0), ends=False)
+            bar(so, P_lo[i], P_hi[i + (1 if i % 2 == 1 else 0)], .028, .028, C['dark'], up=(0, 1, 0), ends=False)
+    # Tightly spaced longitudinal polycarbonate glazing purlins
+    for t in T:
+        bar(so, (c + R * t, y0, z(t) - .07), (c + R * t, yf, z(t) - .07), .04, .055, C['dark'], up=(0, 0, 1))
+    # Diagonal stainless tension cables anchoring canopy arch back to concrete corbels (Photo 1)
+    for d in (-1, 1):
+        bar(so, (c + d * BAY * 1.5, YS - 1.2, 13.8), (c + d * BAY * 1.15, yf + 1.0, z(BAY * 1.15 / R) + .04), .035, .035, C['steel'])
+        bar(so, (c + d * BAY * 0.5, YS - 1.5, 14.0), (c + d * BAY * 0.45, yf + 0.9, z(BAY * 0.45 / R) + .04), .035, .035, C['steel'])
+        bar(so, (c + d * (R - .35), YS - .1, 7.2), (c + d * (R - .35), yf + 3.0, z((R - .35) / R) - .15), .07, .07, C['dark'])
+    # ---- Raised white board with 3D blue Khmer text ('សាលសហសិក្សា') mounted high across the middle corbels (Photo 1)
+    block(so, c - 3.35, YS - 1.72, c + 3.35, YS - 1.44, 12.65, 13.95, C['white'], bottom=True)
+    sheet(so, F, s - 3.35, s + 3.35, 12.65, 13.95, 1.73, (1, 1, 1), 'board', (6.7, 1.30), (s - 3.35, 12.65), step=99, uneven=0)
+    # ---- Maroon-crimson & gold plaque over middle door ('សាលសហសិក្សា / សម្តេចអគ្គមហាសេនាបតីតេជោ ហ៊ុន សែន', Photo 1)
+    block(so, c - 2.05, YS - .24, c + 2.05, YS - .02, 8.28, 9.34, C['maroon'], bottom=True)
+    sheet(so, F, s - 2.05, s + 2.05, 8.28, 9.34, .25, (1, 1, 1), 'plaque', (4.1, 1.06), (s - 2.05, 8.28), step=99, uneven=0)
+    frame(so, F, s - 2.05, s + 2.05, 8.28, 9.34, .265, .06, C['gold'])
 
 
 def build():
@@ -225,7 +267,7 @@ def build():
             s = P[i]
             mid = 3 <= i <= 8
             z1 = zmid(x_of(s)) - .4 if mid else zu(YN) + .05
-            rib(so, F, s, FLOOR, z1, .16, (1.45 + .75 * math.sin(math.pi * (i - 3) / 5)) if mid else .95, 10.35 if not mid else 9.45)
+            rib(so, F, s, FLOOR, z1, .18, (1.85 + .65 * math.sin(math.pi * (i - 3) / 5)) if mid else 1.15, 9.0 if mid else 10.0, w=.44 if mid else .36, power=1.05 if not north else 1.5)
     # walls of the middle part above the side roofs, with coolers in the step
     for x, F in ((XB, Face((XB, YS), (XB, YN))), (XA, Face((XA, YN), (XA, YS)))):
         n = 16

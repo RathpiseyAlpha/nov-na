@@ -10,13 +10,13 @@ from mathutils import Matrix, Vector
 HERE = os.path.dirname(os.path.abspath(__file__)); F_DIR = os.path.join(HERE, '..', 'building-f'); sys.path[:0] = [HERE, F_DIR]
 from kit import lin
 mode, WORK, *rest = sys.argv[sys.argv.index('--') + 1:]
-IDS = ('a', 'g', 'i', 'b', 'j')
-GROUND, GPX = (-166., -28., 170., 98.), (3072, 1152)      # the ground that gets one light picture for all four buildings: x0, y0, x1, y1
-MATTE = ('plain', 'tile', 'ledge', 'metal', 'louvre', 'lattice', 'sign', 'board')
-UNIT = dict(tile=6.4, ledge=4.0, metal=2.0, louvre=1., lattice=1., sign=1., board=1.)      # metres covered by one picture; 1: the model already counts in pictures
+IDS = ('a', 'g', 'i', 'b', 'j', 'e')
+GROUND, GPX = (-166., -28., 170., 98.), (3072, 1152)      # the ground that gets one light picture for all buildings: x0, y0, x1, y1
+MATTE = ('plain', 'tile', 'ledge', 'metal', 'louvre', 'lattice', 'sign', 'board', 'plaque', 'mosaic', 'grille', 'sign-b')
+UNIT = dict(tile=6.4, ledge=4.0, metal=2.0, louvre=1., lattice=1., sign=1., board=1., plaque=1., mosaic=1., grille=1., **{'sign-b': 1.})      # metres covered by one picture; 1: the model already counts in pictures
 data = json.load(open(os.path.join(HERE, '..', 'design', 'data', 'campus.json'), encoding='utf-8'))
-# heights of the simple neighbours, in metres
-HIGH = dict(C=6, D=6, E=10.6, H=14, K=16, M=5, M2=5, x1=8, x3=4.5)
+# heights of the simple neighbours, in metres (E now has its own detailed Blender model!)
+HIGH = dict(C=6, D=6, H=14, K=16, M=5, M2=5, x1=8, x3=4.5)
 ROOFS = dict(x2=(4., 7.3), x4=(3.3, 3.8), x5=(3.3, 3.8), x6=(3.3, 3.8), x7=(3.3, 3.8))      # roofs on posts: light gets under them
 
 
@@ -267,10 +267,19 @@ def look(name, *views):
     lookdev.set_agx(sc, look='AgX - Medium High Contrast', exposure=0.25 if night else -0.25)
     for m in bpy.data.materials:
         n = m.name.split('-', 1)[-1]
-        if n in ('plain', 'small', 'tile', 'ledge', 'metal', 'louvre', 'lattice', 'sign', 'board'): lookdev.polish_architectural_material(m, n)
+        if n in ('plain', 'small', 'tile', 'ledge', 'metal', 'louvre', 'lattice', 'sign', 'board', 'plaque', 'mosaic', 'grille', 'sign-b'):
+            lookdev.polish_architectural_material(m, n)
         elif n == 'steel': lookdev.polish_steel(m)
-        elif n == 'glass': lookdev.polish_glass(m, lit=False)
-        elif n == 'glass-lit': lookdev.polish_glass(m, lit=True); lookdev.set_glass_emission(m, 2.3 if night else 0.0)
+        elif n == 'glass':
+            lookdev.polish_glass(m, lit=False)
+            if m.name.startswith('e-'):
+                bs = lookdev.find_bsdf(m)
+                if bs: lookdev.set_input(bs, 'Base Color', (0.012, 0.068, 0.045, 1.0))  # emerald/jade glass (Photo 3)
+        elif n == 'glass-lit':
+            lookdev.polish_glass(m, lit=True); lookdev.set_glass_emission(m, 2.3 if night else 0.0)
+            if m.name.startswith('e-'):
+                bs = lookdev.find_bsdf(m)
+                if bs: lookdev.set_input(bs, 'Base Color', (0.012, 0.068, 0.045, 1.0))
         elif m.name == 'leaf': lookdev.polish_foliage(m)
     lookdev.setup_bloom_compositor(sc, strength=0.12 if night else 0.0, threshold=1.25, size=0.65)
     for v in views or VIEWS:

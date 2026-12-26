@@ -202,11 +202,54 @@ def polish_architectural_material(mat, kind='plain'):
         plinth = _map_range(tree, sep.outputs['Z'], 0.0, 0.58, 0.86, 1.0)
         splash = _mix_rgba(tree, 'MIX', plinth, (0.78, 0.74, 0.68, 1.0), (1.0, 1.0, 1.0, 1.0))
         col = _mix_rgba(tree, 'MULTIPLY', _map_range(tree, streak.outputs['Fac'], 0.2, 0.8, 0.35, 0.85), col, splash)
+    # Subtle vertical tropical rain-streak patina on spandrels/walls (verified in Photos 2 & 3 and Reel C 0:00)
+    if kind in ('plain', 'ledge'):
+        st_mul = _mix_rgba(tree, 'MIX', _map_range(tree, streak.outputs['Fac'], 0.35, 0.82, 0.0, 1.0),
+                           (1.0, 1.0, 1.0, 1.0), (0.87, 0.85, 0.80, 1.0))
+        col = _mix_rgba(tree, 'MULTIPLY', 0.45 if kind == 'plain' else 0.70, col, st_mul)
 
     tree.links.new(col, bsdf.inputs['Base Color'])
 
     # Physically based dielectric specular & roughness variation
-    if kind == 'tile':
+    if kind in ('sign', 'board', 'plaque', 'sign-b'):
+        set_input(bsdf, 'Metallic', 0.08 if kind in ('plaque', 'sign') else 0.0)
+        set_input(bsdf, 'Specular IOR Level', 0.55)
+        set_input(bsdf, 'Coat Weight', 0.28)
+        set_input(bsdf, 'Coat Roughness', 0.18)
+        set_input(bsdf, 'Roughness', 0.34)
+        h_sock = None
+        if tex_img is not None:
+            bw = tree.nodes.new('ShaderNodeRGBToBW')
+            tree.links.new(tex_img.outputs['Color'], bw.inputs['Color'])
+            h_sock = bw.outputs['Val']
+        _add_bevel_bump(tree, bsdf, bevel_radius=0.006, height_sock=h_sock,
+                        bump_strength=0.14 if h_sock else 0.02, bump_distance=0.008)
+    elif kind == 'grille':
+        set_input(bsdf, 'Metallic', 0.72)
+        set_input(bsdf, 'Specular IOR Level', 0.58)
+        rough = _map_range(tree, macro.outputs['Fac'], 0.25, 0.75, 0.28, 0.48)
+        tree.links.new(rough, bsdf.inputs['Roughness'])
+        h_sock = None
+        if tex_img is not None:
+            bw = tree.nodes.new('ShaderNodeRGBToBW')
+            tree.links.new(tex_img.outputs['Color'], bw.inputs['Color'])
+            h_sock = bw.outputs['Val']
+        _add_bevel_bump(tree, bsdf, bevel_radius=0.005, height_sock=h_sock,
+                        bump_strength=0.45 if h_sock else 0.05, bump_distance=0.02)
+    elif kind == 'mosaic':
+        set_input(bsdf, 'Metallic', 0.05)
+        set_input(bsdf, 'Specular IOR Level', 0.56)
+        set_input(bsdf, 'Coat Weight', 0.32)
+        set_input(bsdf, 'Coat Roughness', 0.12)
+        set_input(bsdf, 'Roughness', 0.26)
+        h_sock = None
+        if tex_img is not None:
+            bw = tree.nodes.new('ShaderNodeRGBToBW')
+            tree.links.new(tex_img.outputs['Color'], bw.inputs['Color'])
+            h_sock = bw.outputs['Val']
+        _add_bevel_bump(tree, bsdf, bevel_radius=0.008, height_sock=h_sock,
+                        bump_strength=0.22 if h_sock else 0.04, bump_distance=0.008)
+    elif kind == 'tile':
         set_input(bsdf, 'Metallic', 0.0)
         set_input(bsdf, 'Specular IOR Level', 0.52)
         rough = _map_range(tree, macro.outputs['Fac'], 0.25, 0.75, 0.38, 0.68)
