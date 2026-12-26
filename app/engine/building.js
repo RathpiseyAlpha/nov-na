@@ -1,6 +1,5 @@
 // Puts a Blender building into the live campus map in place of the simple one.
-// Light was calculated in Blender and is stored in pictures (walls, roofs, ground) and in the corner colours (small parts),
-// so nothing here is lit twice: only glass and steel react to the live view.
+// B uses live light and instanced parts. F uses baked light maps and vertex colours.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
@@ -21,7 +20,44 @@ function sky(renderer, night) {
   const pm = new THREE.PMREMGenerator(renderer), e = pm.fromEquirectangular(t).texture; pm.dispose(); t.dispose(); return e;
 }
 
+// B shares the campus sun and shadows. Window lights and the route highlight
+// are independent so changing time of day keeps the selected destination.
+async function addBuildingB(model, base, first) {
+  const old = model.list.find(b => b.id === 'B');
+  const { scene } = await new GLTFLoader().loadAsync(base + 'building-b.glb');
+  const solid = scene.getObjectByName('structure'), lit = scene.getObjectByName('lit');
+  const glass = scene.getObjectByName('glass'), people = scene.getObjectByName('people');
+  if (![solid, glass, lit].every(m => m?.instanceColor) || !people) throw new Error('Incomplete Building B model');
+  solid.material = new THREE.MeshStandardMaterial({ roughness: .84 });
+  glass.material = new THREE.MeshStandardMaterial({ roughness: .23, metalness: .15 });
+  lit.material = glass.material.clone();
+  people.material = new THREE.MeshStandardMaterial({ vertexColors: true });
+  solid.receiveShadow = solid.castShadow = people.castShadow = people.receiveShadow = true;
+  model.renderer.shadowMap.needsUpdate = true;
+  const roof = scene.userData.roofEdgeM;
+  old.height = roof;
+  if (old.letterMesh) old.letterMesh.position.y = roof + .26;
+  // Leave the simple mesh available for map picking.
+  old.group.traverse(o => o.layers.set(1));
+  old.group.parent.add(scene);
+  let selected = false, night = first === 'evening';
+  function update() {
+    solid.material.color.set(selected ? '#ffb800' : '#ffffff');
+    solid.material.emissive.set(selected ? '#ffb800' : '#000000');
+    solid.material.emissiveIntensity = night ? .32 : .12;
+    lit.material.emissive.set(night ? '#ffcf91' : '#000000');
+    lit.material.emissiveIntensity = .88;
+    model.draw();
+  }
+  update();
+  return {
+    setLight(name) { night = name === 'evening'; update(); },
+    setGoal(value) { selected = value; update(); },
+  };
+}
+
 export async function addBuilding(model, id, base, { small = false, light: first = 'day' } = {}) {
+  if (id === 'B') return addBuildingB(model, base, first);
   const old = model.list.find((b) => b.id === id), scene = old.group.parent.parent, letter = old.letterMesh, renderer = model.renderer;
   const tag = small ? '-small' : '';
   const [glb, tile, ledge, metal, walls, yard] = await Promise.all([new GLTFLoader().loadAsync(base + 'building-f.glb'), picture(base + 'tile.webp'), picture(base + 'ledge.webp'), picture(base + 'metal.webp'), picture(`${base}light-${first}${tag}.webp`, true), picture(`${base}ground-${first}.webp`, true)]);

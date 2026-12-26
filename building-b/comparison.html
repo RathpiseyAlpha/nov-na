@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NovNa · ITC Building B</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:24px 2.5%;max-width:1580px;font:17px/1.45 "Segoe UI",sans-serif;color:#173551}
+h1,h2,p{margin:0 0 8px}h1,h2{line-height:1.1;letter-spacing:-.035em}
+h1{font-size:38px}h2{font-size:26px;margin-top:22px}
+.top,header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.top{margin-bottom:7px}strong{color:#1251a4}
+section{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#lane{grid-template-columns:.67fr 1fr 1fr;margin-top:16px}
+header{padding:8px 13px;background:#173551;color:white;font-weight:600}
+article:last-child header{background:#134ea3}
+#lane article:first-child header{background:#286355}
+a{color:#124e9e}img{display:block;width:100%}
+.crop{aspect-ratio:1.191;overflow:hidden;position:relative}
+.crop img{position:absolute;right:0;width:168%;top:-22%}
+.note{background:#edf3f8;padding:10px 14px;margin:12px 0 0}
+.viewport{position:relative}.viewport svg{position:absolute;inset:0;width:100%;pointer-events:none}
+path{fill:none;stroke:#ffce43;stroke-width:5;filter:drop-shadow(0 1px 2px #222)}
+text{fill:white;font:600 35px "Segoe UI";stroke:#163652;stroke-width:10px;paint-order:stroke;stroke-linejoin:round}
+#read{display:grid;grid-template-columns:minmax(220px,340px) 1fr;gap:24px;max-width:1120px}
+@media(max-width:960px){section,#lane,#read{grid-template-columns:1fr}body{font-size:15px}h1{font-size:29px}.crop{aspect-ratio:1.6}}
+</style>
+<div class="top"><h1>Building B · The lane facing Building I</h1><strong>NovNa &nbsp; / &nbsp; ITC Phnom Penh</strong></div>
+<p>Three storeys &nbsp; · &nbsp; Approximately 122 m long &nbsp; · &nbsp; Same cameras, lighting and 1.70 m figures in both Blender scenes</p>
+<section id="lane">
+<article><header>Ground photo<span>Detail</span></header><a class="crop" style="display:block" href="{lane}"><img src="{lane}" alt="The right side of the lane"></a></article>
+<article><header>Before<span>NovNa mesh</span></header><a href="before-lane.png"><img src="before-lane.png" alt="Original open arcade"></a></article>
+<article><header>After<span>Combined model</span></header><a href="after-lane.png"><img src="after-lane.png" alt="Enclosed lower floor and framed glazing"></a></article>
+</section>
+<h2>Human scale</h2>
+<section id="scale"></section>
+<p class="note">The ground photo shows a glazed ground floor, slim piers, projecting ledges and vents. The largest change is at street level. Both roof edges are within the uncertainty of the photo estimate.</p>
+<h2>Full length</h2>
+<section id="overview"></section>
+<h2>How the height was estimated</h2>
+<div id="read">
+<a class="viewport" href="{man}"><img src="{man}" alt="View east, with I at left and B at right">
+<svg viewBox="0 0 712 949"><path d="M146 559H108V883H146 M594 501L520 438H430"/><circle cx="594" cy="501" r="7" fill="#ffce43"/><text x="352" y="423">Roof edge</text></svg></a>
+<div>
+<p>The ground photos look east along the lane. Building B is identified from its position south of I. The first image above shows only the right side of the lane. Select a photo or render for the original view.</p>
+<p>Two existing camera solutions for Building I place the far roof edge near pixel (594, 501) at 11.32 and 11.75 m when projected onto B’s mapped eastern end. They put the standing person at 1.70 and 1.72 m on level pavement. The person’s true height is unknown.</p>
+<p>Shifting the roof reading by ±5 pixels and the end position by ±5 m gives 10.3–12.9 m. This tests sensitivity, not statistical confidence. Neither estimate measures the stair enclosure above the roof.</p>
+<p>The study uses a 3.9 m ground storey and two 3.8 m upper intervals to the eave. The bay count, door locations, roof access, landscaping and exact screen spacing are provisional. The real lane is narrower than the isolated render suggests because the opposite building is omitted.</p>
+</div></div>
+<script>
+for(const view of ['scale','overview']){
+ for(const version of ['before','after']){
+ const orig=version==='before',img=version+'-'+view+'.png'
+ const label=view==='scale'?(orig?'11.55 m parapet':'11.50 m roof edge'):'Three storeys'
+ const bar='<svg viewBox="0 0 1600 1000"><path d="M670 801H700 M685 801V930 M670 930H700"/><text x="718" y="880">1.70 m</text></svg>'
+ document.getElementById(view).insertAdjacentHTML('beforeend','<article><header>'+(orig?'Before':'After')+'<span>'+label+'</span></header><div class="viewport"><a href="'+img+'"><img src="'+img+'" alt="'+version+' '+view+'"></a>'+(view==='scale'?bar:'')+'</div></article>')
+ }
+}
+</script>
+</html>
