@@ -479,7 +479,27 @@ export function createModel(canvas, data, { small = false, onView = () => {}, re
   const disc = (r, c, o) => { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 40).rotateX(-Math.PI / 2), basic({ color: c, ...o })); m.renderOrder = 2; return m; };
   const you = new THREE.Group(); you.add(disc(2.9, '#ffffff', mark), disc(2.1, PAINT.route, mark)); you.children[1].position.y = .05; const pulse = disc(2.9, PAINT.route, { transparent: true, opacity: .3, depthWrite: false }); you.add(pulse); you.position.y = .7; you.visible = false; scene.add(you);
   let points = null, along = [], total = 0;
+  // Add the two grade breaks even when route simplification leaves a single
+  // straight segment from the pedestrian gate to the drive.
+  const entranceRise = (x, y) => x >= -2.5 && x <= 12.5 && y >= -69
+    ? .9 * Math.max(0, Math.min(1, (-y - 51.5) / 12)) : 0;
+  function gradedRoute(path) {
+    const line = [];
+    for (const q of path) {
+      const a = line.at(-1);
+      if (a && q[1] !== a[1]) {
+        for (const y of q[1] > a[1] ? [-63.5, -51.5] : [-51.5, -63.5]) {
+          const t = (y - a[1]) / (q[1] - a[1]);
+          const x = a[0] + (q[0] - a[0]) * t;
+          if (t > 0 && t < 1 && x >= -2.5 && x <= 12.5) line.push([x, y, entranceRise(x, y)]);
+        }
+      }
+      line.push([q[0], q[1], q[2] ?? entranceRise(q[0], q[1])]);
+    }
+    return line;
+  }
   function setRoute(p, inner) {
+    if (p) p = gradedRoute(p);
     root.route.traverse((m) => m.geometry && m.geometry.dispose()); root.route.clear(); points = p; you.visible = !!p; wake(9);
     if (!p) return;
     const add = (g, m, o) => { const x = new THREE.Mesh(g, m); x.renderOrder = o; root.route.add(x); return x; };
@@ -487,7 +507,7 @@ export function createModel(canvas, data, { small = false, onView = () => {}, re
     if (inner) { add(ribbon(inner, .52, .1), R.rim, 1.8).userData.inner = 1; add(ribbon(inner, .36, .14), R.line, 2).userData.inner = 1; }
     root.route.children.forEach((m) => { if (m.userData.inner) m.visible = floor !== null; });
     along = [0]; for (let i = 1; i < p.length; i++) along.push(along[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); total = along[along.length - 1];
-    you.position.set(p[0][0], .7, -p[0][1]);
+    you.position.set(p[0][0], .7 + p[0][2], -p[0][1]);
   }
   const at = (d) => { d = Math.max(0, Math.min(total, d)); let i = 1; while (i < along.length - 1 && along[i] < d) i++; const t = (d - along[i - 1]) / (along[i] - along[i - 1] || 1), a = points[i - 1], b = points[i]; return { p: [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], dir: Math.atan2(b[1] - a[1], b[0] - a[0]) }; };
 
@@ -554,7 +574,7 @@ export function createModel(canvas, data, { small = false, onView = () => {}, re
   function tick(t) {
     queued = false; const dt = Math.min(.05, (t - last) / 1000); last = t; let more = false;
     if (tween) { const k = Math.min(1, (performance.now() - tween.t0) / tween.ms), q = ease(k), { from, to, da } = tween; place({ target: from.target.clone().lerp(to.target, q), d: from.d * (to.d / from.d) ** q, az: from.az + da * q, tilt: from.tilt + (to.tilt - from.tilt) * q }); if (k >= 1) { const f = tween.then; tween = null; controls.update(); f && f(); } more = true; }
-    else if (walking) { walking.d += dt * walking.speed; const a = at(walking.d), ahead = at(walking.d + 14); let turn = Math.atan2(ahead.p[1] - a.p[1], ahead.p[0] - a.p[0]) - Math.PI / 2; if (walking.d + 14 >= total) turn = walking.az; let da = ((turn - walking.az + Math.PI * 3) % (Math.PI * 2)) - Math.PI; walking.az += da * Math.min(1, dt * 1.7); you.position.set(a.p[0], .7, -a.p[1]); place({ target: new V(a.p[0], 2, -a.p[1]), d: small ? 105 : 92, az: walking.az, tilt: 1.02 }); walking.on(walking.d, total); if (walking.d >= total) { const f = walking.end; walking = null; f && f(true); } more = true; }
+    else if (walking) { walking.d += dt * walking.speed; const a = at(walking.d), ahead = at(walking.d + 14); let turn = Math.atan2(ahead.p[1] - a.p[1], ahead.p[0] - a.p[0]) - Math.PI / 2; if (walking.d + 14 >= total) turn = walking.az; let da = ((turn - walking.az + Math.PI * 3) % (Math.PI * 2)) - Math.PI; walking.az += da * Math.min(1, dt * 1.7); you.position.set(a.p[0], .7 + entranceRise(...a.p), -a.p[1]); place({ target: new V(a.p[0], 2, -a.p[1]), d: small ? 105 : 92, az: walking.az, tilt: 1.02 }); walking.on(walking.d, total); if (walking.d >= total) { const f = walking.end; walking = null; f && f(true); } more = true; }
     else more = controls.update() || more;
     if ((performance.now() < until || walking) && !reduced) { more = true; chevron.offset.x -= dt * 1.1; const k = (t % 1800) / 1800; pulse.scale.setScalar(1 + k * 1.6); pulse.material.opacity = .32 * (1 - k); }
     const az = Math.atan2(camera.position.x - controls.target.x, camera.position.z - controls.target.z); face(az);

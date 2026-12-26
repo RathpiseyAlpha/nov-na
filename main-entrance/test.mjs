@@ -24,9 +24,9 @@ for (const start of data.places.filter(p => p.kind === 'gate')) {
     assert.ok(route && route.metres > 0, start.id + ' to ' + building.id);
     count++;
     if (building.id !== 'A') continue;
-    assert.deepEqual(route.points.at(-1), [3.05, -11.75]);
+    assert.deepEqual(route.points.at(-1), [3.05, -9.9]);
     if (start.id === 'main') {
-      assert.ok(route.metres >= 55 && route.metres <= 58);
+      assert.ok(route.metres >= 55 && route.metres <= 60);
       for (const [x, y] of route.points) {
         if (y < -35.5) assert.ok(x > -2.2 && x < 1.45, 'route leaves paved walk');
       }

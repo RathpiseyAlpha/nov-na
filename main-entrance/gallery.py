@@ -8,11 +8,11 @@ sys.path.insert(0,str(root/'app/tools'))
 import cdp
 d=root/'design/reference/itc-ground/main'
 views=[
- ('street','Main street','The raised Khmer and French name faces the boulevard. The board is 7.42 m wide and its top is 5.76 m above grade.'),
- ('steps','Steps and ramp','The interior stair rises behind the columns. The short exterior ramp models a 15 cm change in level. Its width and position are estimates.'),
+ ('street','Main street','The raised Khmer and French name faces the boulevard. The board is 7.42 m wide and its top is 5.76 m above the street landing.'),
+ ('steps','Steps and ramp','The street is higher than the campus. Six broad steps and a sloping walk model an estimated 0.9 m descent over 12 m.'),
  ('parking','The forecourt','The two paths frame the planted median. The parking rows follow NovNa’s mapped bays.'),
  ('hall','Building A','The plaque spans three 4.5 m structural bays. The crest comes from ITC.'),
- ('garden','Garden walk','The palms and broad shade trees have different crown widths and heights. Each figure stands 1.70 m tall.'),
+ ('garden','Garden walk','The white picket barrier sits just inside the perimeter fence. Each figure stands 1.70 m tall.'),
  ('bays','Parking aisle','Each marked bay measures 2.6 × 5 m. The cars illustrate occupancy.')]
 html="""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ITC · Main entrance</title>

@@ -87,7 +87,7 @@ def collect(obj):
     elif section == 'Fence':
         # Match the slant in the surveyed boundary to the west of the gate.
         pos[:,0] = np.clip(pos[:,0],-39.5,39.5)
-        pos[:,1] += np.minimum(0,pos[:,0]-2)*.1
+        pos[:,1] += np.minimum(0,pos[:,0]+12)*.15
     elif section == 'Threshold':
         pos[:,2] += .022
     elif section == 'Approach' and mat.name == 'grass':
@@ -117,7 +117,7 @@ def collect(obj):
     evaluated.to_mesh_clear()
 
 
-for obj in list(building.objects)+[bpy.data.objects['people']]:
+for obj in list(building.objects):
     collect(obj)
 
 blob = bytearray()

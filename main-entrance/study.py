@@ -177,32 +177,80 @@ put('curb',0,-70.75,-.12,165,3.7,.12)
 for x in range(-60,61,6):put('chalk',x,-76,-.03,3,.13,.008)
 group=after
 put('tarmac',0,-38,-.24,164,62,.23)
-# Two walkways framing a central garden.
-put('grass',4,-51.9,-.02,30,33,.09)
-for x in [-.38,10.2]:
-    put('ochre',x,-52,.04,3.72,33,.065)
-    for k in range(22):
-        for j in (-1,0,1):put('tile',x+1.22*j,-67.75+k*1.5,.10,1.205,1.486,.024)
-    for sign in (-1,1):put('curb',x+sign*1.92,-52,.035,.17,33,.19)
+# Street landing above the campus. Dimensions are provisional, in metres.
+walks=(-.38,10.2)
+axis=sum(walks)/2
+rise=.90
+def grade(y):
+    return rise*max(0,min(1,(-y-51.5)/12))
+
+section='Boulevard'
+# The sidewalk and road meet the existing map again beyond the frontage.
+def road_strip(m,y1,y2,z):
+    for x1,x2,f1,f2 in [(-40,-12,0,1),(-12,21,1,1),(21,40,1,0)]:
+        corners=[(x1,y1,f1),(x2,y1,f2),(x2,y2,f2),(x1,y2,f1)]
+        poly(m,[(x,y,-.51) for x,y,f in corners]+[(x,y,-.03+(z+.03)*f) for x,y,f in corners],cube)
+road_strip('tarmac',-95,-72.5,rise-.06)
+road_strip('curb',-72.5,-68.35,rise+.11)
+for y in (-76,-84,-91):
+    for x in range(-10,21,6):put('chalk',x,y,rise-.057,3,.12,.009)
+
+section='Landing'
+# Each half of the approach has a flight of broad steps beside a sloping walk.
+for y1,y2 in [(-68.75,-63.5),(-63.5,-51.5),(-51.5,-35.5)]:
+    h1,h2=grade(y1),grade(y2)
+    for a,b in [(-11,walks[0]-1.86),(walks[0]+1.86,walks[1]-1.86),(walks[1]+1.86,19)]:
+        box('grass',(a+b)/2,(y1+y2)/2,(h1+h2)/2-.45,b-a,y2-y1,.99,h2-h1)
+    box('stone',4,(y1+y2)/2,(h1+h2)/2-.60,30,y2-y1,1,h2-h1)
+    for x in walks:
+        for side in (-1,1):
+            box('curb',x+side*1.92,(y1+y2)/2,(h1+h2)/2+.08,.18,y2-y1,.28,h2-h1)
+    for x in (-10.7,18.8):
+        box('curb',x,(y1+y2)/2,(h1+h2)/2+.06,.28,y2-y1,.34,h2-h1)
+put('tile',axis,-66.05,rise+.04,15,5.1,.079)
+for x in walks:
+    side=1 if x<axis else -1
+    for j in range(6):
+        y=-63.5+j*2
+        # Continuous ramp next to six level treads descending toward the hall.
+        box('tile',x+side*.92,y+1,grade(y+1)+.061,1.83,2,.116,-rise/6)
+        put('tile',x-side*.92,y+1,grade(y+2)-.105,1.83,2,.224)
+        put('stone',x-side*.92,y+.055,grade(y+2)+.119,1.83,.11,.008)
+        for k in range(4):
+            yy=y+.25+.5*k
+            put('ochre',x+side*.92,yy,grade(yy)+.119,1.8,.024,.006)
+    for k in range(12):
+        for j in (-1,0,1):put('tile',x+1.22*j,-51.5+(k+.5)*16/12,.046,1.21,1.33,.073)
     for j in range(9):put('sun' if j%2 else 'black',x+(j-4)*.4,-35.62,.02,.396,.22,.12)
-put('tile',4.6,-67.4,.07,15,2.2,.043)
+    # The low picket barrier sits just inside the perimeter. Leave a walk-through.
+    for s in (-1,1):
+        xx=x+1.85*s
+        put('white',xx,-64.4,rise+.11,.085,.085,.92)
+        length=1.4 if s==-side else .34
+        for h in (.23,.69):put('white',xx-s*length/2,-64.4,rise+h,length,.055,.052)
+        for k in range(int(length/.134)):
+            put('white',xx-s*(k+.5)*.134,-64.4,rise+.17,.032,.04,.67)
+    x-=1.92*side
+    for h in (.27,.88):
+        rod('silver',(x,-63.5,rise+h),(x,-51.5,h),.031)
+    for j in range(7):
+        y=-63.5+2*j
+        rod('silver',(x,y,grade(y)+.09),(x,y,grade(y)+.9),.034)
+
+section='Approach'
 for x in (2.1,7.88,-3.1,13):
-    put('hedge',x,-52,.05,.76,26,.48)
-    for k in range(65):ball('hedge' if k%4 else 'fern',x,-64.8+.4*k,.53,.44,.34,R(.11,.19),7)
+    for k in range(65):
+        y=-64.8+.4*k
+        put('hedge',x,y,grade(y)+.05,.76,.405,.48)
+        ball('hedge' if k%4 else 'fern',x,y,grade(y)+.53,.44,.34,R(.11,.19),7)
 for x in [3.8,6]:
-    for y in [-39,-43,-48,-53,-58,-63]:
-        rod('wood',(x,y,0),(x,y,1.2),.09)
-        ball('darkleaf',x,y,1.15,1.02,1.05,1.05,18)
-for x in (-10.7,18.8):
-    put('curb',x,-52,0,.28,33,.24)
+    for y in [-39,-43,-48,-53,-58,-61]:
+        rod('wood',(x,y,grade(y)),(x,y,grade(y)+1.2),.09)
+        ball('darkleaf',x,y,grade(y)+1.15,1.02,1.05,1.05,18)
 # Short approach to the hall slab. Stair under the portico belongs to A.
 section='Threshold'
 put('curb',2,-9.51,-.01,29,.66,.09)
 put('white',2,-9.19,-.01,29,.55,.16)
-box('stone',3.05,-10.3,.02,3.84,2.85,.115,.158)
-for x in [1.12,4.98]:box('chalk',x,-10.3,.069,.055,2.85,.027,.158)
-for j in range(12):
-    put('seam',3.05,-11.47+j*.2,.016+.011*j,3.8,.022,.008)
 for k in range(-3,5):put('seam',k*4.5-1.45,-23,-.01,.025,22,.003)
 for y in (-14,-19,-24,-29,-34):put('seam',2,y,-.01,29,.024,.003)
 # Low green pedestrian barrier, posts, and open leaves.
@@ -211,7 +259,7 @@ for i in range(-180,181):
     x=i*.22
     if -2.35<x<1.55 or 8.2<x<12.2:continue
     put('greenrail',x,-68.51,.02,.04,.058,1.29 if i%6 else 1.5)
-for a,b in [(-70,-2.35),(1.55,8.2),(12.2,70)]:
+for a,b in [(-39.5,-12),(-12,-2.35),(1.55,8.2),(12.2,21),(21,39.5)]:
     for z in (.18,.86,1.18):put('greenrail',(a+b)/2,-68.5,z,b-a,.07,.053)
     for x in (a,b):put('greenrail',x,-68.51,0,.15,.15,1.52)
 for x in (-2.32,1.57,8.22,12.18):
@@ -219,7 +267,7 @@ for x in (-2.32,1.57,8.22,12.18):
     for z in (.18,.83,1.09):put('greenrail',x,-67.62,z,.075,1.78,.055)
 # Paired concrete brackets splay up towards the street.
 section='Monument'
-mx,my=-6.43,-65.74
+mx,my=axis,-65.74
 put('white',mx,my,2.72,7.42,.37,3.04)
 for dx in (-.56,.56):
     x=mx+dx
@@ -251,7 +299,7 @@ def letters(key,x,y,z,w,h,m,depth):
     obj.rotation_euler.x=pi/2
     curve.materials.append(materials[m])
 for key,z,w,h in [('kh',4.95,6.92,.94),('fr',4.18,6.85,.37),('country',3.49,3.63,.36)]:
-    letters(key,mx,my-.212,z,w,h,'blue',.033)
+    letters(key,mx,my-.212,z+rise,w,h,'blue',.033)
 # Building A fascia, aligned to the three bays above the entrance.
 section='Fascia'
 put('wine',3.125,-9.45,4.61,13.95,.16,1.26)
@@ -428,6 +476,11 @@ for name in ('0','1','2','3','4','5','hedge','darkleaf','fern'):texture(name,6,.
 for name in ('tarmac','grass','wood','tile','stone'):texture(name,3,.47,.21)
 
 for (g,label,m),(vs,fs) in batches.items():
+    if label=='Monument':
+        vs=[(x,y,z+rise) for x,y,z in vs]
+    if label=='Fence':
+        # Split rails at both edges of the raised landing.
+        vs=[(x,y,z+(rise+.11)*max(0,min(1,(x+40)/28,(40-x)/19))) for x,y,z in vs]
     obj=mesh(g,label+' · '+m,vs,fs,m)
     if label in ['Monument','Fascia','Threshold','Parking']:
         mod=obj.modifiers.new('Edge radius','BEVEL')
@@ -435,9 +488,18 @@ for (g,label,m),(vs,fs) in batches.items():
         mod.segments=2
     if label in ['Rain trees','Beds','Interior garden','Approach']:obj.data.polygons.foreach_set('use_smooth',[True]*len(fs))
 people.PEOPLE=[(-2.97,-69.03,-.12,'#b84525','#162e41'),(.55,-65.5,1.33,'#f7f7ef','#304554'),(1.12,-12.4,-.82,'#bd5129','#293142'),(6.73,-10.43,2.23,'#f7efdc','#4b3547'),(-4.15,-23,.28,'#347789','#293c42'),(14,-32,1.7,'#f5d4a9','#3e4338'),(-30.5,-45,.14,'#e68634','#293554'),(-25.5,-42.5,1.12,'#f3f1e5','#832729')]
-# The paired poses stand on the shared ground datum.
+# Keep the same poses and raise only the two figures on the new landing.
 figures=people.add_people()
 assert abs(figures.dimensions.z-1.70)<.001
+original=figures.copy()
+before.objects.link(original)
+figures.users_collection[0].objects.unlink(figures)
+after.objects.link(figures)
+figures.data=figures.data.copy()
+for v in figures.data.vertices:
+    if v.co.y<-64:
+        v.co.z+=rise+(.11 if v.co.y<-68 else .119)
+
 scene.world=bpy.data.worlds.new('Daylight')
 scene.world.use_nodes=True
 tree=scene.world.node_tree
@@ -460,12 +522,12 @@ scene.view_settings.exposure=-.24
 
 
 views={
- 'street':((-2,-89,1.63),(-4.25,-65,4.15),37),
+ 'street':((axis,-88,2.47),(axis,-65,4.27),38),
  'hall':((1.65,-34,1.63),(3.2,-9,5.68),34),
- 'garden':((-.36,-63.5,1.65),(2.2,-18,5.4),34),
+ 'garden':((10.4,-70.1,2.65),(7.25,-58,3.2),25),
  'parking':((13,-106,75),(1,-37,0),29),
  'bays':((-26,-63,4.3),(-31,-36,3.35),31),
- 'steps':((9.5,-20.5,1.63),(2,-8.5,2.54),26),
+ 'steps':((14,-47,3.1),(9.3,-61,1.32),32),
 }
 scene.render.resolution_x=1440
 scene.render.resolution_y=900
@@ -487,7 +549,8 @@ for title,show,hide in [('after',after,before),('before',before,after)]:
         scene.camera=cam
         if name=='street' and title=='after':
             scene['Figure height (m)']=1.70
-            scene['Monument top (m)']=5.76
+            scene['Monument top (m)']=5.76+rise
+            scene['Street rise (m)']=rise
             bpy.context.preferences.filepaths.save_version=0
             for area in bpy.context.screen.areas:
                 if area.type=='VIEW_3D':
