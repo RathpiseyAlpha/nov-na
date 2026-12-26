@@ -10,39 +10,27 @@ import bpy
 from mathutils import Matrix, Vector
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))
+sys.path[:0] = [str(HERE), str(HERE.parent / 'buildings')]
 from people import add_people
+import lookdev
+
 add_people()
 out, *args = sys.argv[sys.argv.index('--') + 1:]
 out = Path(out).resolve()
 out.mkdir(exist_ok=True, parents=True)
-samples = int(args[0]) if args else 64
+samples = int(args[0]) if args else 96
 views = args[1:] or ['courtyard', 'front', 'wing', 'overview', 'dusk', 'scale']
 sc = bpy.context.scene
-sc.render.engine = 'CYCLES'
-prefs = bpy.context.preferences.addons['cycles'].preferences
-try:
-    prefs.compute_device_type = 'OPTIX'
-    prefs.get_devices()
-    for device in prefs.devices:
-        device.use = device.type == 'OPTIX'
-    if any(d.use for d in prefs.devices):
-        sc.cycles.device = 'GPU'
-except TypeError:
-    sc.cycles.device = 'CPU'
-sc.cycles.samples = samples
-sc.cycles.use_denoising = True
-sc.cycles.max_bounces = 5
-sc.cycles.diffuse_bounces = 4
-sc.cycles.sample_clamp_indirect = 5
-sc.cycles.adaptive_threshold = .012
-sc.view_settings.view_transform = 'AgX'
-sc.view_settings.look = 'AgX - Medium High Contrast'
+lookdev.configure_cycles(sc, samples=samples, adaptive=True, threshold=0.010,
+                         max_bounces=8, diffuse_bounces=4, glossy_bounces=4,
+                         transmission_bounces=6, clamp_indirect=6.0, denoise=True)
+lookdev.set_agx(sc, look='AgX - Medium High Contrast', exposure=-0.32)
 sc.render.resolution_percentage = 100
 sc.render.image_settings.file_format = 'PNG'
 sc.render.image_settings.color_mode = 'RGB'
-# Keep proxy trees, neighbouring blocks and parking in reflections and shadows.
-# Use a uniform concrete apron so the ground colour guide never covers a tread.
+
+# Keep proxy neighbours and trees in reflections/shadows for close architectural views;
+# show landscaped foliage in overview instead of phantom trunk shadows on an empty plane.
 for obj in bpy.data.collections['Around'].objects:
     if obj.name != 'ground-city':
         obj.visible_camera = False
@@ -50,28 +38,16 @@ for obj in bpy.data.collections['Around'].objects:
         obj.hide_render = True
 ground = bpy.data.objects['ground-city']
 ground.location.z = .50
-mat = ground.data.materials[0].node_tree
-tex = mat.nodes.new('ShaderNodeTexNoise')
-tex.inputs['Scale'].default_value = .67
-mat.links.new(mat.nodes.new('ShaderNodeTexCoord').outputs['Object'], tex.inputs['Vector'])
-ramp = mat.nodes.new('ShaderNodeValToRGB')
-ramp.color_ramp.elements[0].color = (.24, .22, .19, 1)
-ramp.color_ramp.elements[1].color = (.49, .46, .42, 1)
-mat.links.new(tex.outputs['Fac'], ramp.inputs[0])
-mat.links.new(ramp.outputs[0], mat.nodes['Principled BSDF'].inputs['Base Color'])
-world = sc.world.node_tree
-sky = world.nodes.new('ShaderNodeTexSky')
-sky.sky_type = 'NISHITA'
-sky.sun_disc = False
-sky.sun_elevation = math.radians(42)
-sky.sun_rotation = 2.45
-sky.air_density = 1.25
-sky.dust_density = 2.3
-bg = world.nodes['Background']
-world.links.new(sky.outputs[0], bg.inputs[0])
+
+# Upgrade all materials in memory (micro-bevels, PBR weathering, real glass, dusk room depth, courtyard pavers)
+lookdev.polish_building_f_scene(storey_height=4.4)
+
+sun_dir_day = Vector((-.55, .34, .88)).normalized()
+sky, bg = lookdev.setup_nishita_sky(sc.world, sun_dir_day, elevation_deg=42, air=1.25, dust=2.1, ozone=1.2, strength=0.30)
 sun = bpy.data.objects['sun']
-sun.rotation_euler = Vector((-.55, .34, .88)).to_track_quat('Z','Y').to_euler()
-sun.data.angle = math.radians(8)
+sun.rotation_euler = sun_dir_day.to_track_quat('Z', 'Y').to_euler()
+sun.data.angle = math.radians(1.8)
+bloom = lookdev.setup_bloom_compositor(sc, strength=0.0)
 cam = bpy.data.objects.new('Inspection', bpy.data.cameras.new('Inspection'))
 sc.collection.objects.link(cam)
 sc.camera = cam
@@ -101,16 +77,26 @@ for view in views:
     cam.data.lens = 36*f/w
     cam.data.shift_x, cam.data.shift_y = .5-cx/w, (cy-h/2)/w
     sc.render.resolution_x, sc.render.resolution_y = w,h
-    for name in ('hall G','building B','building I','canteen'):
+    for name in ('hall G', 'building B', 'building I', 'canteen'):
         if name in bpy.data.objects:
             bpy.data.objects[name].visible_shadow = view != 'overview'
+    if 'trees' in bpy.data.objects:
+        # In overview, show the landscaped trees cleanly instead of leaving orphaned trunk shadows
+        bpy.data.objects['trees'].visible_camera = view == 'overview'
+        bpy.data.objects['trees'].visible_shadow = True
     night = view == 'dusk'
     bpy.data.collections['Evening lamps'].hide_render = not night
-    bpy.data.materials['glass-lit'].node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = 2.6 if night else 0
-    sun.data.energy = .06 if night else 3.2
-    sun.data.color = (.50,.65,1) if night else (1,.91,.79)
-    sky.sun_elevation = math.radians(3 if night else 42)
-    bg.inputs[1].default_value = .045 if night else .28
-    sc.view_settings.exposure = 1.5 if night else -.33
-    sc.render.filepath = str(out / (view+'-cycles.png'))
+    lookdev.set_glass_emission(bpy.data.materials['glass-lit'], 2.4 if night else 0.0)
+    sun.data.energy = .08 if night else 3.35
+    sun.data.angle = math.radians(5.0 if night else 1.8)
+    sun.data.color = (.46, .66, 1.0) if night else (1.0, .92, .81)
+    sky.sun_elevation = math.radians(2.2 if night else 42)
+    sky.dust_density = 1.6 if night else 2.1
+    bg.inputs[1].default_value = .042 if night else .30
+    sc.view_settings.exposure = 1.45 if night else -.32
+    bloom.mute = not night
+    lookdev.set_input(bloom, 'Strength', 0.12 if night else 0.0)
+    lookdev.set_input(bloom, 'Threshold', 1.25)
+    lookdev.set_input(bloom, 'Size', 0.65)
+    sc.render.filepath = str(out / (view + '-cycles.png'))
     bpy.ops.render.render(write_still=True)

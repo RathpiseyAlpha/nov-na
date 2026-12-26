@@ -14,21 +14,48 @@ def soft(n, m, beta):
 def save(a, n, q=82): Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).save(os.path.join(OUT, n), quality=q, method=6); print(n, os.path.getsize(os.path.join(OUT, n)) // 1024, 'KB')
 
 
+def normal_map(height, strength=2.4):
+    """Build a seamless tangent-space normal map (OpenGL +Y up) from a 2D height field."""
+    h = height.astype(np.float32)
+    dx = (np.roll(h, -1, axis=1) - np.roll(h, 1, axis=1)) * 0.5 * strength
+    dy = (np.roll(h, 1, axis=0) - np.roll(h, -1, axis=0)) * 0.5 * strength
+    nx, ny, nz = -dx, -dy, np.ones_like(h)
+    inv = 1.0 / np.sqrt(nx * nx + ny * ny + nz * nz)
+    return np.stack([nx * inv * 0.5 + 0.5, ny * inv * 0.5 + 0.5, nz * inv * 0.5 + 0.5], axis=-1) * 255.0
+
+
 # slats: one box of the louvred wall, 2.25 x 1.3 m, six tilted slats with a dark gap under each
 h, w, k = 256, 256, 6
 y = (np.arange(h) + .5) / h * k % 1                                 # 0 = top of a slat
 v = np.where(y < .1, 1.0, np.where(y < .66, .96 - .16 * (y - .1) / .56, 0)); gap = np.clip((y - .66) / .06, 0, 1) * np.clip((1 - y) / .05, 0, 1)
 v = np.where(y >= .66, .8, v) * (1 - gap) + .17 * gap
-t = np.repeat(v[:, None], w, 1) * (1 + .035 * soft(h, w, 1.3)); save(t[..., None] * np.array([255, 253, 248]), 'louvre.webp')
+louvre_grain = soft(h, w, 1.3)
+t = np.repeat(v[:, None], w, 1) * (1 + .035 * louvre_grain); save(t[..., None] * np.array([255, 253, 248]), 'louvre.webp')
+# tilted slat height field (outward slope across each blade, deep recess in gap)
+slat_h = np.where(y < .66, 0.35 + 0.65 * (y / .66), 0.0) * (1.0 - gap)
+save(normal_map(np.repeat(slat_h[:, None], w, 1) + louvre_grain * 0.02, strength=3.4), 'louvre-n.webp', 82)
 # block lattice: 4 x 3 blocks with a round-cornered opening
 h, w = 192, 256; Y, X = np.mgrid[:h, :w]; dx, dy = np.abs((X % 64) - 31.5) - 15, np.abs((Y % 64) - 31.5) - 15
-d = np.hypot(np.maximum(dx, 0), np.maximum(dy, 0)) - 6; t = .2 + .8 * np.clip(d / 2.2 + .5, 0, 1); joint = np.minimum(X % 64, Y % 64) < 1; t = np.where(joint, t * .86, t) * (1 + .03 * soft(h, w, 1.2))
+d = np.hypot(np.maximum(dx, 0), np.maximum(dy, 0)) - 6; t = .2 + .8 * np.clip(d / 2.2 + .5, 0, 1); joint = np.minimum(X % 64, Y % 64) < 1; lat_grain = soft(h, w, 1.2); t = np.where(joint, t * .86, t) * (1 + .03 * lat_grain)
 save(t[..., None] * np.array([255, 252, 245]), 'lattice.webp')
+h_lat = np.clip(d / 3.5 + 0.5, 0.0, 1.0) - joint.astype(np.float32) * 0.25 + lat_grain * 0.02
+save(normal_map(h_lat, strength=3.2), 'lattice-n.webp', 82)
 # metal sheets, 2 m with ribs every 25 cm. Almost no stains: on a 40 m roof a stain that repeats every 2 m would show as a pattern
 x = np.arange(256) % 32; v = np.where(x < 3, 1.04, np.where(x < 6, .87, np.where(x == 6, .94, 1.0)))
 save((v[None, :, None] * (1 + .012 * soft(256, 256, .9))[..., None]) * np.array([219, 220, 214]), 'metal.webp')
-for n in ('tile', 'ledge'):                                          # the same as on Building F
-    b = open(os.path.join(HERE, '..', 'building-f', 'site', 'f', n + '.webp'), 'rb').read(); open(os.path.join(OUT, n + '.webp'), 'wb').write(b)
+rib_h = np.where(x < 2, 1.0, np.where(x < 4, 1.0 - (x - 1) * 0.45, np.where(x > 30, 0.55, 0.0)))
+save(normal_map(np.repeat(rib_h[None, :], 256, axis=0) + soft(256, 256, 1.1) * 0.02, strength=3.2), 'metal-n.webp', 82)
+for n in ('tile', 'ledge', 'tile-n', 'ledge-n'):                     # the same as on Building F
+    src = os.path.join(HERE, '..', 'building-f', 'site', 'f', n + '.webp')
+    if os.path.exists(src):
+        b = open(src, 'rb').read(); open(os.path.join(OUT, n + '.webp'), 'wb').write(b)
+# Also mirror generated surface textures and normal maps into app/places/itc/surfaces/
+APP_SURF = os.path.join(HERE, '..', 'app', 'places', 'itc', 'surfaces')
+os.makedirs(APP_SURF, exist_ok=True)
+for n in ('tile', 'ledge', 'metal', 'louvre', 'lattice', 'tile-n', 'ledge-n', 'metal-n', 'louvre-n', 'lattice-n'):
+    src = os.path.join(OUT, n + '.webp')
+    if os.path.exists(src):
+        open(os.path.join(APP_SURF, n + '.webp'), 'wb').write(open(src, 'rb').read())
 
 HTML = '''<html><meta charset=utf-8><style>@font-face{font-family:M;src:url(data:font/ttf;base64,%s)}body{margin:0;background:#8f2218}
 div{position:absolute;inset:0;width:1408px;height:124px;box-sizing:border-box;border:7px double #e3b64a;background:linear-gradient(#a32a1d,#8a2016)}

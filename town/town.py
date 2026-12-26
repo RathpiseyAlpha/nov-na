@@ -25,7 +25,7 @@ class Mesh:
     def make(s, name, mat):
         m = bpy.data.meshes.new(name); m.from_pydata(s.v, [], s.f); a = m.color_attributes.new('col', 'FLOAT_COLOR', 'CORNER'); i = 0
         flat = [x for c in s.c for x in c]; a.data.foreach_set('color', flat); m.materials.append(mat); o = bpy.data.objects.new(name, m); bpy.context.scene.collection.objects.link(o); return o
-solid, glass, lamp, ribbon, glow = (Mesh() for _ in range(5))
+solid, glass, lamp, ribbon, glow, copper, steel, water = (Mesh() for _ in range(8))
 C = {k: lin(v) for k, v in dict(city='#d5d8d6', roof='#e3e5e3', road='#c9cccb', walk='#d8dad8', dash='#eceeed', white='#f6f4ee', stone='#e6dcc8', stoneroof='#d2c6ae', teal='#2f8f8b', tealroof='#cfdedd', red='#c4473a', brick='#b9573f', green='#7fa65a', lawn='#93b56a', pitch='#5f9a56', path='#d9cfbd', tar='#7e888b', line='#ffffff', copper='#5fa08c', steel='#9fb2bb', rail='#75665a', blue='#3f7fb3', grey='#aeb7ba', goal='#ffb800', goalroof='#ffc42e', goalside='#f0a800', water='#6fb4c9', terra='#c96f4c', dark='#4c5a60', track='#b85c46').items()}
 WIN = lin('#5b7684'); WINGREY = lin('#bfc4c5')
 
@@ -41,10 +41,10 @@ def windows(x0, y0, x1, y1, z0, z1, step=3.6, storey=3.6, w=.62, wh=.55, grey=Fa
                 (lamp if (not grey and R.random() < lit) else glass).face(P, WINGREY if grey else WIN)
 def block(x0, y0, x1, y1, h, wall, roof, z=0, band=None, par=.9, units=True, **k):
     solid.box(x0, y0, x1, y1, z, z + h, wall, roof); t = .5
-    for a in ((x0, y0, x1, y0 + t), (x0, y1 - t, x1, y1), (x0, y0, x0 + t, y1), (x1 - t, y0, x1, y1)): solid.box(*a, z + h, z + h + par, band or wall)
+    for a in ((x0, y0, x1, y0 + t), (x0, y1 - t, x1, y1), (x0, y0 + t, x0 + t, y1 - t), (x1 - t, y0 + t, x1, y1 - t)): solid.box(*a, z + h, z + h + par, band or wall)
     windows(x0, y0, x1, y1, z + .4, z + h - .3, **k)
     if units and (x1 - x0) > 14 and (y1 - y0) > 10:
-        for _ in range(int((x1 - x0) / 16) + 1): u, v = R.uniform(x0 + 3, x1 - 7), R.uniform(y0 + 2.5, y1 - 6); solid.box(u, v, u + 3.6, v + 2.6, z + h, z + h + 1.7, C['roof'] if k.get('grey') else C['grey'])
+        for idx in range(int((x1 - x0) / 16) + 1): u, v = R.uniform(x0 + 3, x1 - 7), R.uniform(y0 + 2.5, y1 - 6); solid.box(u, v, u + 3.6, v + 2.6, z + h, z + h + 1.65 + idx * .14, C['roof'] if k.get('grey') else C['grey'])
 def gable(x0, y0, x1, y1, z, rise, col, over=1.2, along='x', end=None):
     x0 -= over; x1 += over; y0 -= over; y1 += over; e = end or C['white']
     if along == 'x':
@@ -53,17 +53,19 @@ def gable(x0, y0, x1, y1, z, rise, col, over=1.2, along='x', end=None):
     else:
         m = (x0 + x1) / 2; solid.face([(x0, y1, z), (x0, y0, z), (m, y0, z + rise), (m, y1, z + rise)], col); solid.face([(x1, y0, z), (x1, y1, z), (m, y1, z + rise), (m, y0, z + rise)], col)
         for y in (y0 + over, y1 - over): solid.face([(x0 + over, y, z), (x1 - over, y, z), (m, y, z + rise * .93)], e)
-def vault(x0, x1, y0, y1, z, rise, cols, n=14, rib=6):
+def vault(x0, x1, y0, y1, z, rise, cols, n=14, rib=6, mesh=None):
+    target = mesh or solid
     m, w = (x0 + x1) / 2, (x1 - x0) / 2; k = max(1, round((y1 - y0) / rib)); A = [(m - w * math.cos(PI * i / n), z + rise * math.sin(PI * i / n)) for i in range(n + 1)]
     for j in range(k):
         a, b = y0 + (y1 - y0) * j / k, y0 + (y1 - y0) * (j + 1) / k
-        for i in range(n): solid.face([(A[i][0], b, A[i][1]), (A[i][0], a, A[i][1]), (A[i + 1][0], a, A[i + 1][1]), (A[i + 1][0], b, A[i + 1][1])], cols[(j if len(cols) > 1 else 0) % len(cols)])
-    for y in (y0, y1): solid.face([(p[0], y, p[1]) for p in A], C['steel'])
-def dome(x, y, z, r, col, n=28, m=9):
+        for i in range(n): target.face([(A[i][0], b, A[i][1]), (A[i][0], a, A[i][1]), (A[i + 1][0], a, A[i + 1][1]), (A[i + 1][0], b, A[i + 1][1])], cols[(j if len(cols) > 1 else 0) % len(cols)])
+    for y in (y0, y1): target.face([(p[0], y, p[1]) for p in A], C['steel'])
+def dome(x, y, z, r, col, n=28, m=9, mesh=None):
+    target = mesh or solid
     for j in range(m):
         a, b = PI / 2 * j / m, PI / 2 * (j + 1) / m
         for i in range(n):
-            p, q = 2 * PI * i / n, 2 * PI * (i + 1) / n; F = lambda t, s: (x + r * math.cos(t) * math.cos(s), y + r * math.cos(t) * math.sin(s), z + r * math.sin(t)); solid.face([F(a, p), F(a, q), F(b, q), F(b, p)], col)
+            p, q = 2 * PI * i / n, 2 * PI * (i + 1) / n; F = lambda t, s: (x + r * math.cos(t) * math.cos(s), y + r * math.cos(t) * math.sin(s), z + r * math.sin(t)); target.face([F(a, p), F(a, q), F(b, q), F(b, p)], col)
 def ground(x0, y0, x1, y1, col, z=.12): solid.box(x0, y0, x1, y1, 0, z, col)
 
 # ---- small things that repeat: trees, cars, stalls
@@ -145,12 +147,12 @@ row(-50, 41, 192, 41, 9); row(192, -34, 192, 34, 9); row(20, -41, 190, -41, 15, 
 for x in (-40, 0, 40, 80, 120, 170): light(x, -34.5)
 
 # ---- campus, x -61..201, y 64..156
-ground(-61, 64, 201, 156, C['lawn']); ground(-56, 100, 196, 106, C['path'], .2); ground(66, 66, 73, 154, C['path'], .2)
+ground(-61, 64, 201, 156, C['lawn']); ground(-56, 100, 196, 106, C['path'], .2); ground(66, 66, 73, 154, C['path'], .208)
 for x0, y0, x1, y1, h in ((-50, 76, 52, 92, 13), (-50, 114, 20, 130, 13), (86, 134, 190, 150, 17), (30, 112, 46, 150, 13)):
     solid.box(x0, y0, x1, y1, 0, h, C['white']); windows(x0, y0, x1, y1, .4, h - .3); gable(x0, y0, x1, y1, h, 6, C['red'], along='x' if x1 - x0 > y1 - y0 else 'y')
 ground(88, 70, 190, 98, C['track'], .22)
 solid.box(94, 74, 184, 94, .2, .3, C['pitch'])
-for a in ((94, 74, 184, 74.7), (94, 93.3, 184, 94), (94, 74, 94.7, 94), (183.3, 74, 184, 94), (138.6, 74, 139.4, 94)): solid.box(*a, .3, .34, C['line'])
+for a in ((94, 74, 184, 74.7), (94, 93.3, 184, 94), (94, 74.7, 94.7, 93.3), (183.3, 74.7, 184, 93.3), (138.6, 74.7, 139.4, 93.3)): solid.box(*a, .3, .34, C['line'])
 row(-54, 69, 60, 69, 9); row(-54, 153, 24, 153, 8); row(-54, 97, 60, 97, 11); row(84, 110, 192, 110, 9); row(84, 126, 192, 126, 9); row(60, 110, 60, 152, 8)
 for x in (-30, 20, 80, 130, 180): light(x, 108)
 
@@ -160,8 +162,8 @@ for k in range(5): solid.box(-20 + k, -120 + k * 1.2, 20 - k, -110, 0, .7 * (k +
 block(-46, -110, 46, -74, 13, C['stone'], C['stoneroof'], units=False, step=6, storey=13, w=.34, wh=.55); solid.box(-47, -111, 47, -73, 12.2, 13.4, C['stone'], C['stoneroof'])
 for x in range(-16, 17, 4): solid.tube(x, -112.4, .85, 3.5, 13, C['white'], 12)
 solid.box(-19, -114.4, 19, -108, 13, 14.6, C['stone']); gable(-19, -114.4, 19, -84, 14.6, 5.4, C['stoneroof'], .6, 'y', C['stone'])
-solid.tube(0, -90, 13, 13, 21, C['stone'], 28); windows(-8, -103.2, 8, -80, 15, 20, faces='s', step=4, w=.4); dome(0, -90, 21, 12.4, C['copper']); solid.tube(0, -90, 1.6, 33, 36, C['copper'], 10, .5)
-solid.tube(0, -137, 7, 0, .8, C['stone'], 32); solid.disc(0, -137, 6.2, .84, C['water']); solid.tube(0, -137, 1, .8, 2.6, C['stone'], 12)
+solid.tube(0, -90, 13, 13, 21, C['stone'], 28); windows(-8, -103.2, 8, -80, 15, 20, faces='s', step=4, w=.4); dome(0, -90, 21, 12.4, C['copper'], mesh=copper); copper.tube(0, -90, 1.6, 33, 36, C['copper'], 10, .5)
+solid.tube(0, -137, 7, 0, .8, C['stone'], 32); water.disc(0, -137, 6.2, .84, C['water']); solid.tube(0, -137, 1, .8, 2.6, C['stone'], 12)
 for x in (-50, -38, -26, -14, 14, 26, 38, 50): tree(x, -126, .7); tree(x, -148, .7)
 row(-55, -112, -55, -70, 8); row(55, -112, 55, -70, 8); [light(x, -121) for x in (-30, 30)]
 
@@ -187,7 +189,7 @@ for x in (-24, -8, 8, 24):
     solid.box(X0 + x - 3, -4, X0 + x + 3, 1200, .12, .3, C['grey'])
     for s in (-.75, .75): solid.box(X0 + x + s - .12, -4, X0 + x + s + .12, 1200, .3, .5, C['rail'])
 for x in (-16, 0, 16): solid.box(X0 + x - 3.6, 0, X0 + x + 3.6, 200, .12, 1.2, C['stone'])
-vault(X0 - 33, X0 + 33, 2, 118, 7, 17, [C['steel'], lin('#d3e0e4')]); [solid.box(X0 + s * 33 - .8, 2, X0 + s * 33 + .8, 118, 0, 7, C['brick']) for s in (-1, 1)]; windows(X0 - 33.8, 2, X0 + 33.8, 118, .5, 6.5, faces='w', step=6, storey=6, w=.5, wh=.7, lit=.8)
+vault(X0 - 33, X0 + 33, 2, 118, 7, 17, [C['steel'], lin('#d3e0e4')], mesh=steel); [solid.box(X0 + s * 33 - .8, 2, X0 + s * 33 + .8, 118, 0, 7, C['brick']) for s in (-1, 1)]; windows(X0 - 33.8, 2, X0 + 33.8, 118, .5, 6.5, faces='w', step=6, storey=6, w=.5, wh=.7, lit=.8)
 for x, a, n, c in ((-24, 60, 7, 'blue'), (8, 100, 6, 'red'), (24, 40, 6, 'teal')):
     for k in range(n): y = a + k * 21; solid.box(X0 + x - 1.6, y, X0 + x + 1.6, y + 20, .9, 4.4, C[c], C['white']); windows(X0 + x - 1.6, y + 1, X0 + x + 1.6, y + 19, 2.2, 3.8, faces='we', step=2.6, storey=2, w=.7, wh=.8, lit=1)
 block(X0 - 44, -30, X0 + 44, 2, 14, C['brick'], C['stoneroof'], units=False, step=6, storey=7, w=.45, wh=.7, lit=.7); solid.box(X0 - 45, -31, X0 + 45, 3, 13.4, 14.4, C['stone'])
@@ -210,19 +212,68 @@ def strip(P, w, z, col):
     for i in range(len(P) - 1): ribbon.face([(*(P[i] - N[i]), z), (*(P[i + 1] - N[i + 1]), z), (*(P[i + 1] + N[i + 1]), z), (*(P[i] + N[i]), z)], col)
 strip(ROUTE, 4.6, .5, (1, 1, 1)); strip(ROUTE, 3.1, .6, lin('#1f45ff')); ribbon.disc(*ROUTE[0], 4.6, .62, (1, 1, 1)); ribbon.disc(*ROUTE[0], 3.2, .66, lin('#1f45ff'))
 
-# ---- light, camera, pictures
-GLASS = material('glass', rough=.12); LIT = material('lit', rough=.2); WAY = material('way', rough=1); GOAL = material('goal'); GOAL.node_tree.links.new([n for n in GOAL.node_tree.nodes if n.type == 'VERTEX_COLOR'][0].outputs[0], GOAL.node_tree.nodes['Principled BSDF'].inputs['Emission Color']); BULB = material('bulb', False, col=lin('#ffd9a0'), emit=0)
-nt = WAY.node_tree; em = nt.nodes.new('ShaderNodeEmission'); nt.links.new([n for n in nt.nodes if n.type == 'VERTEX_COLOR'][0].outputs[0], em.inputs[0]); nt.links.new(em.outputs[0], [n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL'][0].inputs[0])
-glow.make('glow', GOAL); solid.make('solid', MATTE); glass.make('glass', GLASS); lamp.make('lamp', LIT); way = ribbon.make('way', WAY)
-S = bpy.context.scene; S.render.engine = 'CYCLES'; pr = bpy.context.preferences.addons['cycles'].preferences; pr.compute_device_type = 'OPTIX'; pr.get_devices()
-for d in pr.devices: d.use = d.type == 'OPTIX'
-S.cycles.device = 'GPU'; S.cycles.samples = int(SAMPLES); S.cycles.use_denoising = True; S.cycles.max_bounces = 5; S.view_settings.view_transform = 'Standard'; S.view_settings.look = 'None'
-sun = bpy.data.lights.new('sun', 'SUN'); sun.angle = .03; so = bpy.data.objects.new('sun', sun); S.collection.objects.link(so); so.rotation_euler = (math.radians(48), 0, math.radians(-62))
-W = bpy.data.worlds.new('w'); S.world = W; W.use_nodes = True; bg = W.node_tree.nodes['Background']
+# ---- light, camera, pictures (AgX + Nishita sky + micro-bevels + AO + reflective accents + evening bloom)
+def _node(t, kind): return next(n for n in t.nodes if n.type == kind)
+def _wire_arch_matte(m, bevel_r=.14, ao_dist=3.0, ao_dark=.78, rmin=.66, rmax=.88, bump_str=.042):
+    t = m.node_tree; b = _node(t, 'BSDF_PRINCIPLED'); vc = _node(t, 'VERTEX_COLOR')
+    geom = t.nodes.new('ShaderNodeNewGeometry'); pos = geom.outputs['Position']
+    n_mac = t.nodes.new('ShaderNodeTexNoise'); n_mac.inputs['Scale'].default_value = .045; n_mac.inputs['Detail'].default_value = 5; t.links.new(pos, n_mac.inputs['Vector'])
+    n_gr = t.nodes.new('ShaderNodeTexNoise'); n_gr.inputs['Scale'].default_value = .9; n_gr.inputs['Detail'].default_value = 6; t.links.new(pos, n_gr.inputs['Vector'])
+    ao = t.nodes.new('ShaderNodeAmbientOcclusion'); ao.samples = 8; ao.inputs['Distance'].default_value = ao_dist
+    mr_ao = t.nodes.new('ShaderNodeMapRange'); mr_ao.inputs[3].default_value = ao_dark; mr_ao.inputs[4].default_value = 1.0; t.links.new(ao.outputs['AO'], mr_ao.inputs[0])
+    ao_tint = t.nodes.new('ShaderNodeMix'); ao_tint.data_type = 'RGBA'; ao_tint.inputs[6].default_value = (.76, .74, .71, 1); ao_tint.inputs[7].default_value = (1, 1, 1, 1); t.links.new(mr_ao.outputs[0], ao_tint.inputs[0])
+    mul = t.nodes.new('ShaderNodeMix'); mul.data_type = 'RGBA'; mul.blend_type = 'MULTIPLY'; mul.inputs[0].default_value = 1; t.links.new(vc.outputs[0], mul.inputs[6]); t.links.new(ao_tint.outputs[2], mul.inputs[7])
+    t.links.new(mul.outputs[2], b.inputs['Base Color'])
+    mr_r = t.nodes.new('ShaderNodeMapRange'); mr_r.inputs[1].default_value = .25; mr_r.inputs[2].default_value = .75; mr_r.inputs[3].default_value = rmin; mr_r.inputs[4].default_value = rmax; t.links.new(n_mac.outputs['Fac'], mr_r.inputs[0]); t.links.new(mr_r.outputs[0], b.inputs['Roughness'])
+    b.inputs['Specular IOR Level'].default_value = .45
+    bv = t.nodes.new('ShaderNodeBevel'); bv.samples = 4; bv.inputs['Radius'].default_value = bevel_r
+    bp = t.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = bump_str; bp.inputs['Distance'].default_value = .06; t.links.new(n_gr.outputs['Fac'], bp.inputs['Height']); t.links.new(bv.outputs['Normal'], bp.inputs['Normal']); t.links.new(bp.outputs['Normal'], b.inputs['Normal'])
+
+_wire_arch_matte(MATTE, bevel_r=.14, ao_dist=3.0, ao_dark=.76)
+GOAL = material('goal'); _wire_arch_matte(GOAL, bevel_r=.14, ao_dist=2.4, ao_dark=.82, rmin=.52, rmax=.72)
+_node(GOAL.node_tree, 'BSDF_PRINCIPLED').inputs['Coat Weight'].default_value = .08
+GOAL.node_tree.links.new(_node(GOAL.node_tree, 'VERTEX_COLOR').outputs[0], _node(GOAL.node_tree, 'BSDF_PRINCIPLED').inputs['Emission Color'])
+
+GLASS = material('glass', rough=.04); gb = _node(GLASS.node_tree, 'BSDF_PRINCIPLED'); gb.inputs['IOR'].default_value = 1.52; gb.inputs['Specular IOR Level'].default_value = .65; gb.inputs['Coat Weight'].default_value = .4; gb.inputs['Coat Roughness'].default_value = .02
+LIT = material('lit', rough=.06); lb = _node(LIT.node_tree, 'BSDF_PRINCIPLED'); lb.inputs['IOR'].default_value = 1.52; lb.inputs['Specular IOR Level'].default_value = .6; lb.inputs['Coat Weight'].default_value = .3
+# Per-window Kelvin & brightness variation for evening windows
+lt = LIT.node_tree; lgeom = lt.nodes.new('ShaderNodeNewGeometry')
+ldiv = lt.nodes.new('ShaderNodeVectorMath'); ldiv.operation = 'DIVIDE'; ldiv.inputs[1].default_value = (3.4, 3.4, 3.5); lt.links.new(lgeom.outputs['Position'], ldiv.inputs[0])
+lfl = lt.nodes.new('ShaderNodeVectorMath'); lfl.operation = 'FLOOR'; lt.links.new(ldiv.outputs['Vector'], lfl.inputs[0])
+lwn = lt.nodes.new('ShaderNodeTexWhiteNoise'); lt.links.new(lfl.outputs['Vector'], lwn.inputs['Vector'])
+lramp = lt.nodes.new('ShaderNodeValToRGB'); lramp.color_ramp.elements[0].color = (1.0, .54, .20, 1); e_mid = lramp.color_ramp.elements.new(.55); e_mid.color = (1.0, .79, .48, 1); lramp.color_ramp.elements[2].color = (.94, .95, 1.0, 1)
+lt.links.new(lwn.outputs['Value'], lramp.inputs['Fac']); lt.links.new(lramp.outputs['Color'], lb.inputs['Emission Color'])
+lsep = lt.nodes.new('ShaderNodeSeparateColor'); lt.links.new(lwn.outputs['Color'], lsep.inputs['Color'])
+lmr = lt.nodes.new('ShaderNodeMapRange'); lmr.inputs[3].default_value = .55; lmr.inputs[4].default_value = 1.35; lt.links.new(lsep.outputs['Red'], lmr.inputs[0])
+lit_scale = lt.nodes.new('ShaderNodeValue'); lit_scale.outputs[0].default_value = 0.0
+lmul = lt.nodes.new('ShaderNodeMath'); lmul.operation = 'MULTIPLY'; lt.links.new(lmr.outputs[0], lmul.inputs[0]); lt.links.new(lit_scale.outputs[0], lmul.inputs[1]); lt.links.new(lmul.outputs[0], lb.inputs['Emission Strength'])
+
+COPPER = material('copper', rough=.34, metal=.68); _wire_arch_matte(COPPER, bevel_r=.12, ao_dist=2.5, ao_dark=.74, rmin=.28, rmax=.48, bump_str=.05); _node(COPPER.node_tree, 'BSDF_PRINCIPLED').inputs['Metallic'].default_value = .68
+STEEL = material('steel', rough=.30, metal=.58); _wire_arch_matte(STEEL, bevel_r=.12, ao_dist=2.2, ao_dark=.78, rmin=.24, rmax=.42, bump_str=.04); _node(STEEL.node_tree, 'BSDF_PRINCIPLED').inputs['Metallic'].default_value = .58; _node(STEEL.node_tree, 'BSDF_PRINCIPLED').inputs['Coat Weight'].default_value = .2
+WATER = material('water', rough=.04, metal=0); wb = _node(WATER.node_tree, 'BSDF_PRINCIPLED'); wb.inputs['IOR'].default_value = 1.333; wb.inputs['Coat Weight'].default_value = .5; wb.inputs['Coat Roughness'].default_value = .02
+wt = WATER.node_tree; wn = wt.nodes.new('ShaderNodeTexNoise'); wn.inputs['Scale'].default_value = 2.6; wn.inputs['Detail'].default_value = 4; wt.links.new(wt.nodes.new('ShaderNodeNewGeometry').outputs['Position'], wn.inputs['Vector'])
+wbp = wt.nodes.new('ShaderNodeBump'); wbp.inputs['Strength'].default_value = .05; wbp.inputs['Distance'].default_value = .04; wt.links.new(wn.outputs['Fac'], wbp.inputs['Height']); wt.links.new(wbp.outputs['Normal'], wb.inputs['Normal'])
+
+WAY = material('way', rough=1); BULB = material('bulb', False, col=lin('#ffd9a0'), emit=0)
+nt = WAY.node_tree; em = nt.nodes.new('ShaderNodeEmission'); em.inputs['Strength'].default_value = 1.15; nt.links.new(_node(nt, 'VERTEX_COLOR').outputs[0], em.inputs[0]); nt.links.new(em.outputs[0], _node(nt, 'OUTPUT_MATERIAL').inputs[0])
+glow.make('glow', GOAL); solid.make('solid', MATTE); glass.make('glass', GLASS); lamp.make('lamp', LIT); copper.make('copper', COPPER); steel.make('steel', STEEL); water.make('water', WATER); way = ribbon.make('way', WAY)
+S = bpy.context.scene; S.render.engine = 'CYCLES'; pr = bpy.context.preferences.addons['cycles'].preferences
+_dev = os.environ.get('NOVNA_CYCLES_BACKEND', 'OPTIX').upper(); pr.compute_device_type = _dev; pr.get_devices()
+for d in pr.devices: d.use = d.type == _dev
+S.cycles.device = 'GPU'; S.cycles.samples = int(SAMPLES); S.cycles.use_adaptive_sampling = True; S.cycles.adaptive_threshold = .012; S.cycles.use_denoising = True
+if 'RGB_ALBEDO_NORMAL' in {i.identifier for i in S.cycles.bl_rna.properties['denoising_input_passes'].enum_items}: S.cycles.denoising_input_passes = 'RGB_ALBEDO_NORMAL'
+if 'ACCURATE' in {i.identifier for i in S.cycles.bl_rna.properties['denoising_prefilter'].enum_items}: S.cycles.denoising_prefilter = 'ACCURATE'
+S.cycles.max_bounces = 8; S.cycles.diffuse_bounces = 4; S.cycles.glossy_bounces = 4; S.cycles.sample_clamp_indirect = 8
+S.view_settings.view_transform = 'AgX'; S.view_settings.look = 'AgX - Medium High Contrast'
+sun = bpy.data.lights.new('sun', 'SUN'); sun.angle = .024; so = bpy.data.objects.new('sun', sun); S.collection.objects.link(so); so.rotation_euler = (math.radians(48), 0, math.radians(-62))
+W = bpy.data.worlds.new('w'); S.world = W; W.use_nodes = True; wt2 = W.node_tree; bg = _node(wt2, 'BACKGROUND'); sky = wt2.nodes.new('ShaderNodeTexSky'); sky.sky_type = 'NISHITA'; sky.sun_disc = False; sky.air_density = 1.25; sky.dust_density = 1.8; sky.ozone_density = 1.2
+sky_mix = wt2.nodes.new('ShaderNodeMix'); sky_mix.data_type = 'RGBA'; wt2.links.new(sky.outputs[0], sky_mix.inputs[6]); wt2.links.new(sky_mix.outputs[2], bg.inputs[0])
 bulbs = []
-for x, y, z in LAMPS: l = bpy.data.lights.new('l', 'POINT'); l.color = lin('#ffcf94'); l.shadow_soft_size = .5; o = bpy.data.objects.new('l', l); o.location = (x, y, z + .4); S.collection.objects.link(o); bulbs.append((o, l, z))
+for x, y, z in LAMPS: l = bpy.data.lights.new('l', 'POINT'); l.color = lin('#ffc880'); l.shadow_soft_size = .65; o = bpy.data.objects.new('l', l); o.location = (x, y, z + .4); S.collection.objects.link(o); bulbs.append((o, l, z))
 cam = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', cam); S.collection.objects.link(co); S.camera = co; cam.clip_end = 5000
-VL = bpy.context.view_layer; VL.use_pass_mist = True; S.use_nodes = True; T = S.node_tree; rl = [n for n in T.nodes if n.type == 'R_LAYERS'][0]; cp = [n for n in T.nodes if n.type == 'COMPOSITE'][0]; mix = T.nodes.new('CompositorNodeMixRGB'); T.links.new(rl.outputs['Mist'], mix.inputs[0]); T.links.new(rl.outputs['Image'], mix.inputs[1]); T.links.new(mix.outputs[0], cp.inputs[0])
+VL = bpy.context.view_layer; VL.use_pass_mist = True; S.use_nodes = True; T = S.node_tree; rl = _node(T, 'R_LAYERS'); cp = _node(T, 'COMPOSITE')
+mix = T.nodes.new('CompositorNodeMixRGB'); glare = T.nodes.new('CompositorNodeGlare'); glare.glare_type = 'BLOOM'; glare.quality = 'HIGH'
+T.links.new(rl.outputs['Mist'], mix.inputs[0]); T.links.new(rl.outputs['Image'], mix.inputs[1]); T.links.new(mix.outputs[0], glare.inputs['Image']); T.links.new(glare.outputs['Image'], cp.inputs[0])
 #        width, height, look at, distance, turn, height angle, lens angle, shift, ribbon in the picture
 VIEWS = {'hero-wide': (1600, 900, (128, 34), 1500, 33, 41, 23.4, (-.165, -.022), False), 'hero-tall': (780, 900, (128, 30), 1500, 33, 48, 16.4, (.0, .075), False),
          'step-1': (900, 675, (128, 34), 1200, 33, 48, 23.5, (0, 0), False), 'step-2': (900, 675, (24, -14), 520, 24, 44, 17.5, (0, 0), True), 'step-3': (900, 675, (146, 0), 440, 40, 42, 17.5, (0, .03), True)}
@@ -235,9 +286,16 @@ for name in SHOTS.split(','):
     P = lambda x, y, z: (lambda q: [round(q.x * 100, 1), round((1 - q.y) * 100, 1)])(world_to_camera_view(S, co, Vector((x, y, z))))
     meta[name] = dict(size=[w, h], line=[P(*p, .6) for p in ROUTE], labels={n: P(*p) for n, p in LABELS.items()})
     for l in LIGHTS.split(','):
-        day = l == 'day'; sun.energy = 2.75 if day else .26; sun.color = lin('#fff3e0') if day else lin('#9cc4e6'); bg.inputs[0].default_value = (*(lin('#dcebf2') if day else lin('#2c5a70')), 1); bg.inputs[1].default_value = .5 if day else .27
-        mix.inputs[2].default_value = (*lin('#dfe5e4' if day else '#0f2a31'), 1); e = LIT.node_tree.nodes['Principled BSDF']; e.inputs['Emission Color'].default_value = (*lin('#ffd08a'), 1); e.inputs['Emission Strength'].default_value = 0 if day else 1.05
-        GOAL.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = 0 if day else .42
-        for o, x, z in bulbs: x.energy = 0 if day else (1300 if z > 3 else 520); o.hide_render = day
+        day = l == 'day'
+        sun.energy = 3.2 if day else .32; sun.angle = .022 if day else .06; sun.color = lin('#fff2dc') if day else lin('#8eb9e8')
+        sky.sun_elevation = math.radians(42 if day else 2.2); sky.sun_rotation = math.radians(-62)
+        sky_mix.inputs[0].default_value = .15 if day else .55; sky_mix.inputs[7].default_value = (*(lin('#dcebf2') if day else lin('#1d4459')), 1)
+        bg.inputs[1].default_value = .32 if day else .26
+        S.view_settings.exposure = -.26 if day else .35
+        mix.inputs[2].default_value = (*lin('#dfe5e4' if day else '#0d252c'), 1)
+        lit_scale.outputs[0].default_value = 0.0 if day else 2.1
+        _node(GOAL.node_tree, 'BSDF_PRINCIPLED').inputs['Emission Strength'].default_value = 0.0 if day else .55
+        glare.mute = day; glare.inputs['Strength'].default_value = 0.0 if day else .11; glare.inputs['Threshold'].default_value = 1.1; glare.inputs['Size'].default_value = .60
+        for o, x, z in bulbs: x.energy = 0 if day else (1750 if z > 3 else 720); o.hide_render = day
         S.render.image_settings.file_format = 'PNG'; S.render.filepath = os.path.join(OUT, f'{name}-{l}.png'); bpy.ops.render.render(write_still=True)
 f = os.path.join(OUT, 'meta.json'); old = json.load(open(f)) if os.path.exists(f) else {}; json.dump({**old, **meta}, open(f, 'w'))

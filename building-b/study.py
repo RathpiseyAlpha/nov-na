@@ -7,8 +7,8 @@ from pathlib import Path
 from mathutils import Vector, Matrix
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT/'building-f'))
-import people
+sys.path[:0] = [str(ROOT/'building-f'), str(ROOT/'buildings')]
+import people, lookdev
 from kit import lin
 
 OUT = ROOT/'design/reference/itc-ground/B'
@@ -16,22 +16,8 @@ OUT.mkdir(parents=True, exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 scene.unit_settings.system = 'METRIC'
-scene.render.engine = 'CYCLES'
-prefs = bpy.context.preferences.addons['cycles'].preferences
-try:
-    prefs.compute_device_type = 'OPTIX'
-    prefs.get_devices()
-    for device in prefs.devices:
-        device.use = device.type == 'OPTIX'
-    if any(d.use for d in prefs.devices):
-        scene.cycles.device = 'GPU'
-except TypeError:
-    pass
-scene.cycles.samples = 22
-scene.cycles.use_denoising = True
-scene.cycles.max_bounces = 5
-scene.cycles.sample_clamp_indirect = 4
-scene.view_settings.look = 'AgX - Medium High Contrast'
+lookdev.configure_cycles(scene, samples=64, adaptive=True, threshold=0.012, max_bounces=8, denoise=True)
+lookdev.set_agx(scene, look='AgX - Medium High Contrast', exposure=-0.35)
 scene.render.resolution_percentage = 100
 scene.render.image_settings.file_format = 'PNG'
 scene.render.image_settings.color_mode = 'RGB'
@@ -358,9 +344,10 @@ sun=bpy.data.objects.new('Morning',light)
 scene.collection.objects.link(sun)
 sun.rotation_euler=Vector((-.68,.48,.91)).to_track_quat('Z','Y').to_euler()
 light.energy=3.6
-light.angle=.12
+light.angle=.032
 light.color=(1,.92,.81)
-scene.view_settings.exposure=-.4
+scene.view_settings.exposure=-.36
+lookdev.polish_study_scene()
 views={
     'lane':((-19,16.5,1.62),(4,6.2,4.0),29,1600,900),
     'scale':((1,26,5.65),(1,6.3,5.65),35,1600,1000),

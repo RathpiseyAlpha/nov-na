@@ -204,30 +204,55 @@ def make():
 
 
 def setup(name, samples):
-    """the same sun, sky and lamps as for Building F"""
-    sc = bpy.context.scene; sc.render.engine = 'CYCLES'; p = bpy.context.preferences.addons['cycles'].preferences; p.compute_device_type = 'OPTIX'; p.get_devices()
-    for d in p.devices: d.use = d.type == 'OPTIX'
-    c = sc.cycles; c.device = 'GPU'; c.samples = samples; c.use_adaptive_sampling = False; c.max_bounces = 5; c.diffuse_bounces = 4; c.sample_clamp_indirect = 6; c.use_denoising = False
+    """Nishita-enriched sky, sun and lamps calibrated to Building F and the live campus map."""
+    import lookdev
+    sc = bpy.context.scene
+    lookdev.configure_cycles(sc, samples=samples, adaptive=False, max_bounces=6,
+                             diffuse_bounces=4, glossy_bounces=3, clamp_indirect=6.0, denoise=False)
     night = name == 'evening'; s = bpy.data.objects['sun']; d = (-262, -118, 205) if not night else (-240, -60, 170)
-    s.rotation_euler = Vector(d).to_track_quat('Z', 'Y').to_euler(); s.data.energy = 3.05 if not night else .6; s.data.color = lin('#fff5e6' if not night else '#9dbbe0'); s.data.angle = math.radians(1.2 if not night else 6)
-    n = sc.world.node_tree.nodes['Background']; n.inputs[0].default_value = (*lin('#dfeaff' if not night else '#5d8794'), 1); n.inputs[1].default_value = (2.25 if not night else .85) / math.pi
+    s.rotation_euler = Vector(d).to_track_quat('Z', 'Y').to_euler(); s.data.energy = 3.05 if not night else .6; s.data.color = lin('#fff5e6' if not night else '#9dbbe0'); s.data.angle = math.radians(1.4 if not night else 6)
+    # Normalize Nishita sky radiance to match NovNa's calibrated sky dome energy while keeping realistic zenith-to-horizon color
+    w = sc.world; w.use_nodes = True; wt = w.node_tree; bg = lookdev.find_node(wt, 'BACKGROUND')
+    sky = wt.nodes.get('NovNa_Sky') or wt.nodes.new('ShaderNodeTexSky'); sky.name = 'NovNa_Sky'; sky.sky_type = 'NISHITA'; sky.sun_disc = False
+    v = Vector(d).normalized(); sky.sun_elevation = math.radians(1.4 if night else 38.0); sky.sun_rotation = math.atan2(-v.x, -v.y); sky.air_density = 1.25; sky.dust_density = 2.0
+    norm = wt.nodes.get('NovNa_SkyNorm') or wt.nodes.new('ShaderNodeVectorMath'); norm.name = 'NovNa_SkyNorm'; norm.operation = 'SCALE'
+    norm.inputs['Scale'].default_value = 0.24 if night else 0.21
+    sm = wt.nodes.get('NovNa_SkyMix') or wt.nodes.new('ShaderNodeMix'); sm.name = 'NovNa_SkyMix'; sm.data_type = 'RGBA'
+    sm.inputs[0].default_value = .35 if not night else .65
+    sm.inputs[7].default_value = (*lin('#dfeaff' if not night else '#5d8794'), 1)
+    wt.links.new(sky.outputs[0], norm.inputs[0]); wt.links.new(norm.outputs[0], sm.inputs[6]); wt.links.new(sm.outputs[2], bg.inputs[0])
+    bg.inputs[1].default_value = (2.35 if not night else .84) / math.pi
     bpy.data.collections['Evening lamps'].hide_render = not night
     for k in bpy.data.materials:
-        if k.name.endswith('glass-lit'): k.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = 2.6 if night else 0
+        if k.name.endswith('glass-lit'):
+            bs = lookdev.find_bsdf(k)
+            if bs: bs.inputs['Emission Strength'].default_value = 2.6 if night else 0
     return sc
 
 
 def light(name, samples, what):
     sc = setup(name, samples); t0 = time.time(); O = bpy.data.objects
-    def go(o, kind='IMAGE_TEXTURES', uv='Light'):
+    def go(o, kind='IMAGE_TEXTURES', uv='Light', bake_type='DIFFUSE'):
         bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
         if uv: o.data.uv_layers.active = o.data.uv_layers[uv]
-        bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, target=kind, margin=4, margin_type='EXTEND', use_clear=True, uv_layer=uv); print('OUT', name, o.name, round(time.time() - t0, 1), 's')
+        if bake_type == 'NORMAL':
+            bpy.ops.object.bake(type='NORMAL', normal_space='OBJECT', target=kind, margin=4, margin_type='EXTEND', use_clear=True, uv_layer=uv)
+        else:
+            bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, target=kind, margin=4, margin_type='EXTEND', use_clear=True, uv_layer=uv)
+        print('OUT', name, bake_type, o.name, round(time.time() - t0, 1), 's')
     only = what.endswith('-small'); what = what.replace('-small', '')
     o = O['ground-patch' if what == 'ground' else what + '-matte']; w, h = GPX if what == 'ground' else (o['size'],) * 2
     img = None if only else bpy.data.images.new('light', w, h, alpha=False, float_buffer=True)
     for k in () if only else (s.material for s in o.material_slots): t = k.node_tree; i = t.nodes.new('ShaderNodeTexImage'); i.image = img; t.nodes.active = i
-    if not only: go(o); a = np.empty(w * h * 4, np.float32); img.pixels.foreach_get(a); np.save(os.path.join(WORK, f'{o.name}-{name}.npy'), a.reshape(h, w, 4)[::-1, :, :3].astype(np.float16))
+    if not only:
+        go(o); a = np.empty(w * h * 4, np.float32); img.pixels.foreach_get(a); np.save(os.path.join(WORK, f'{o.name}-{name}.npy'), a.reshape(h, w, 4)[::-1, :, :3].astype(np.float16))
+        # Also bake a 1-sample object-space normal map once per mesh so denoise.py preserves sharp corners
+        nf = os.path.join(WORK, f'{o.name}-normal.npy')
+        if not os.path.exists(nf):
+            prev_s = sc.cycles.samples; sc.cycles.samples = 1
+            go(o, bake_type='NORMAL')
+            img.pixels.foreach_get(a); na = a.reshape(h, w, 4)[::-1, :, :3] * 2.0 - 1.0
+            np.save(nf, na.astype(np.float16)); sc.cycles.samples = prev_s
     if what != 'ground':
         at = O.get(what + '-small-at'); o = at or O[what + '-small']; sc.cycles.samples = max(256, samples); ca = o.data.color_attributes; ca.active_color = ca[name]; ca.render_color_index = [c.name for c in ca].index(name); go(o, 'VERTEX_COLORS', '')
         a = np.empty(len(ca[name].data) * 4, np.float32); ca[name].data.foreach_get('color', a); np.save(os.path.join(WORK, f'{what}-small-{name}.npy'), a.reshape(-1, 4)[::3 if at else 1, :3])
@@ -235,12 +260,22 @@ def light(name, samples, what):
 
 VIEWS = dict(a4=((3, -30, 1.7), (-2, -8, 6), 26), b=((-22, 22, 1.7), (4, 44, 5), 24), b2=((-50, 61.6, 3), (10, 57, 5), 20), b3=((60, -2, 46), (-6, 52, 6), 32), j=((-50, 8, 34), (-88, 68, 14), 30), j2=((-112, 60.5, 2), (-90, 66, 5), 22), g3=((52, -46, 9), (76, -4, 8), 26), g4=((88, -32, 1.7), (75, -6, 8), 20), a=((62, -72, 22), (-8, -2, 7), 28), a2=((-176, -13, 1.7), (-128, -1, 8.5), 24), a3=((6, -31, 1.7), (4, 0, 7), 20), g=((146, 74, 24), (80, 14, 9), 28), g2=((112, 38, 1.7), (84, 26, 8), 20), i=((-88, 20, 34), (0, 70, 10), 30), i2=((40, 58.5, 3), (-20, 70, 11), 20), all=((200, -120, 120), (20, 20, 0), 32))
 def look(name, *views):
-    sc = setup(name, 64)
+    import lookdev
+    sc = setup(name, 96); night = name == 'evening'
     for o in bpy.data.objects: o.hide_render = o.hide_render or o.name.endswith('-small-at')
-    sc.cycles.use_denoising = True
+    lookdev.configure_cycles(sc, samples=96, adaptive=True, threshold=0.012, max_bounces=8, denoise=True)
+    lookdev.set_agx(sc, look='AgX - Medium High Contrast', exposure=0.25 if night else -0.25)
+    for m in bpy.data.materials:
+        n = m.name.split('-', 1)[-1]
+        if n in ('plain', 'small', 'tile', 'ledge', 'metal', 'louvre', 'lattice', 'sign', 'board'): lookdev.polish_architectural_material(m, n)
+        elif n == 'steel': lookdev.polish_steel(m)
+        elif n == 'glass': lookdev.polish_glass(m, lit=False)
+        elif n == 'glass-lit': lookdev.polish_glass(m, lit=True); lookdev.set_glass_emission(m, 2.3 if night else 0.0)
+        elif m.name == 'leaf': lookdev.polish_foliage(m)
+    lookdev.setup_bloom_compositor(sc, strength=0.12 if night else 0.0, threshold=1.25, size=0.65)
     for v in views or VIEWS:
         p, t, f = VIEWS[v]; c = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(c); c.location = p; c.rotation_euler = (Vector(p) - Vector(t)).to_track_quat('Z', 'Y').to_euler(); c.data.lens = f; c.data.clip_end = 2000; sc.camera = c
-        sc.render.resolution_x, sc.render.resolution_y = 1100, 700; sc.view_settings.view_transform = 'Standard'; sc.view_settings.exposure = -.35; sc.render.filepath = os.path.join(WORK, f'look-{name}-{v}.png'); bpy.ops.render.render(write_still=True)
+        sc.render.resolution_x, sc.render.resolution_y = 1100, 700; sc.render.filepath = os.path.join(WORK, f'look-{name}-{v}.png'); bpy.ops.render.render(write_still=True)
 
 
 if mode == 'make': make()
