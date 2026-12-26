@@ -27,6 +27,6 @@ The card is the same for one place or many: a single one lies on its side, two o
 Its pictures (`pictures/`) show an invented town, made in Blender by `../town/town.py` and packed by `../town/pack.py`, which also writes where the line and labels go (`scene.json`). Kind labels in the picture are not buttons, because most kinds have no open place yet. The blue line stays inside one place: the maps do not guide through a city.
 
 ## Known limits
-- The engine still has some of ITC in it: the walking grid in `engine/path.js` is sized for ITC, some roofs in `engine/model.js` are drawn by building letter, and `engine/building.js` knows Buildings B and F. These must become data before the second place.
+- The engine still has some of ITC in it: the walking grid in `engine/path.js` is sized for ITC, some roofs in `engine/model.js` are drawn by building letter, and `engine/building.js` knows Buildings B, F and J. These must become data before the second place.
 - Khmer wording must be read by a native speaker.
 - Trees and grey houses were found by software in Esri pictures: non-commercial use only.

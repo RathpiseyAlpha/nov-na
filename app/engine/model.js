@@ -142,7 +142,7 @@ function barrel(solid, [x0, y0, x1, y1], h, rise, color, over = .9) {
 const KIT = { step: 4.1, pier: .55, sill: 1.05, lintel: 0 };
 const KITS = {
   A: { ...KIT, stilts: true, sill: 1.35, lintel: .5, pier: .9 }, B: { ...KIT, stilts: true, sill: 1.35, lintel: .5, pier: .9 }, E: { ...KIT, step: 2.5, pier: .35 },
-  I: { ...KIT, stilts: true, step: 5.2, pier: 3, sill: 1.3, lintel: .5 }, J: { ...KIT, step: 6.4, pier: 1.1, sill: 1.5, lintel: .3 }, K: { ...KIT, step: 3.2 },
+  I: { ...KIT, stilts: true, step: 5.2, pier: 3, sill: 1.3, lintel: .5 }, J: { ...KIT, level: f => 3.8 * f, step: 6.4, pier: 1.1, sill: 1.5, lintel: .3 }, K: { ...KIT, step: 3.2 },
   F: { ...KIT, level: f => f * 4.4, step: 3.6, pier: .35, sill: 1.15 }, H: { ...KIT, step: 4, sill: 1.1 },
 };
 
@@ -163,13 +163,15 @@ function makeBuilding(b) {
       for (const r of [[-151.2, -4.6, -112, 8.6], [-112, -4.6, -70, 8.8], [-70, -4.5, -28, 9.2], [-27.6, -4, 5, 11.9], [5.2, -3.8, 42, 12.3]]) gable(s, r, top + .35, 1.7, roofColor, { over: -.1 });
       letterAt = [-49, 2.3, top + 2.3]; top += 2;
     } else if (b.style === 'barrel') {
-      barrel(s, bb, top, b.id === 'J' ? 3.2 : 3, roofColor);
+      const isJ = b.id === 'J', rise = isJ ? 2.5 : 3;
+      if (isJ) top += .1;
+      barrel(s, bb, top, rise, roofColor);
       if (b.p2) {
         const q = ccw(b.p2);
         for (let f = 0; f < b.floors; f++) storey(s, m.glass, m.lit, q, f, kit);
-        barrel(s, bounds(q), top - 1.2, 2.8, roofColor);
+        barrel(s, bounds(q), isJ ? top : top - 1.2, isJ ? 1.92 : 2.8, roofColor);
       }
-      letterAt = [(bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2, top + 3.25]; top += 3;
+      letterAt = [(bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2, top + rise + .25]; top += rise;
     } else {
       deck(s, p, top, roofColor);
       if (b.id === 'I') {

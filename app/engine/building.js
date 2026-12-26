@@ -1,5 +1,5 @@
 // Puts a Blender building into the live campus map in place of the simple one.
-// B uses live light and instanced parts. F uses baked light maps and vertex colours.
+// B and J use live light and instanced parts. F uses baked light maps and vertex colours.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
@@ -20,21 +20,31 @@ function sky(renderer, night) {
   const pm = new THREE.PMREMGenerator(renderer), e = pm.fromEquirectangular(t).texture; pm.dispose(); t.dispose(); return e;
 }
 
-// B shares the campus sun and shadows. Window lights and the route highlight
+// B and J share the campus sun and shadows. Window lights and the route highlight
 // are independent so changing time of day keeps the selected destination.
-async function addBuildingB(model, base, first) {
-  const old = model.list.find(b => b.id === 'B');
-  const { scene } = await new GLTFLoader().loadAsync(base + 'building-b.glb');
+async function addInstancedBuilding(model, id, base, first) {
+  const old = model.list.find(b => b.id === id);
+  const { scene } = await new GLTFLoader().loadAsync(base + 'building-' + id.toLowerCase() + '.glb');
   const solid = scene.getObjectByName('structure'), lit = scene.getObjectByName('lit');
   const glass = scene.getObjectByName('glass'), people = scene.getObjectByName('people');
-  if (![solid, glass, lit].every(m => m?.instanceColor) || !people) throw new Error('Incomplete Building B model');
+  if (![solid, glass, lit].every(m => m?.instanceColor) || !people) throw new Error('Incomplete model for Building ' + id);
   solid.material = new THREE.MeshStandardMaterial({ roughness: .84 });
   glass.material = new THREE.MeshStandardMaterial({ roughness: .23, metalness: .15 });
   lit.material = glass.material.clone();
   people.material = new THREE.MeshStandardMaterial({ vertexColors: true });
   solid.receiveShadow = solid.castShadow = people.castShadow = people.receiveShadow = true;
   model.renderer.shadowMap.needsUpdate = true;
-  const roof = scene.userData.roofEdgeM;
+  const roof = scene.userData.crestM ?? scene.userData.roofEdgeM;
+  const shells = [solid];
+  if (id === 'J') {
+    const vault = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .54 });
+    for (const name of ['vault', 'frontRib', 'rearRib']) {
+      const mesh = scene.getObjectByName(name);
+      mesh.material = vault;
+      mesh.receiveShadow = mesh.castShadow = true;
+      if (name === 'vault') shells.push(mesh);
+    }
+  }
   old.height = roof;
   if (old.letterMesh) old.letterMesh.position.y = roof + .26;
   // Leave the simple mesh available for map picking.
@@ -42,9 +52,11 @@ async function addBuildingB(model, base, first) {
   old.group.parent.add(scene);
   let selected = false, night = first === 'evening';
   function update() {
-    solid.material.color.set(selected ? '#ffb800' : '#ffffff');
-    solid.material.emissive.set(selected ? '#ffb800' : '#000000');
-    solid.material.emissiveIntensity = night ? .32 : .12;
+    for (const mesh of shells) {
+      mesh.material.color.set(selected ? '#ffb800' : '#ffffff');
+      mesh.material.emissive.set(selected ? '#ffb800' : '#000000');
+      mesh.material.emissiveIntensity = night ? .32 : .12;
+    }
     lit.material.emissive.set(night ? '#ffcf91' : '#000000');
     lit.material.emissiveIntensity = .88;
     model.draw();
@@ -57,7 +69,7 @@ async function addBuildingB(model, base, first) {
 }
 
 export async function addBuilding(model, id, base, { small = false, light: first = 'day' } = {}) {
-  if (id === 'B') return addBuildingB(model, base, first);
+  if (id === 'B' || id === 'J') return addInstancedBuilding(model, id, base, first);
   const old = model.list.find((b) => b.id === id), scene = old.group.parent.parent, letter = old.letterMesh, renderer = model.renderer;
   const tag = small ? '-small' : '';
   const [glb, tile, ledge, metal, walls, yard] = await Promise.all([new GLTFLoader().loadAsync(base + 'building-f.glb'), picture(base + 'tile.webp'), picture(base + 'ledge.webp'), picture(base + 'metal.webp'), picture(`${base}light-${first}${tag}.webp`, true), picture(`${base}ground-${first}.webp`, true)]);
