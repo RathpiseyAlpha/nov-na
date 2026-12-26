@@ -66,11 +66,11 @@ B = [
     dict(id="E", name="Building E", km="អគារ E", style="slab", floors=3, roof="white", p=fp(291411104)),
     dict(id="F", name="Building F", km="អគារ F", style="slab", floors=4, roof="terrace", p=fp(289975941)),
     dict(id="G", name="Main Conference Hall", km="សាលសម្តេចហ៊ុនសែន", style="hall", floors=2, roof="steel",
-         p=[[49.8, -9.1], [102.6, -9.1], [102.6, 33], [97.6, 33], [97.6, 29.4], [49.8, 29.4]]),
+         p=[[48.5, -8.3], [102.4, -8.3], [102.4, 31.4], [97.5, 31.4], [97.5, 28.3], [48.5, 28.3]]),
     dict(id="H", name="Building H", sub="Research and Innovation Center", km="អគារ H", style="slab", floors=4, src="osm", roof="terrace",
          p=fp(322626797)),
     dict(id="I", name="Building I", km="អគារ I", style="slab", floors=6, roof="white", ends=1,
-         p=[[-53.7, 66.5], [-51, 66.5], [-51, 65], [60.6, 65], [60.6, 78], [55.9, 78], [55.9, 77.4], [7.8, 77.4], [7.8, 78], [-0.9, 78], [-0.9, 77.4], [-48.6, 77.4], [-48.6, 78.1], [-53.7, 78.1]]),
+         p=[[-51.9, 65], [60.1, 65], [60.1, 78], [55.4, 78], [55.4, 77.4], [7.8, 77.4], [7.8, 78], [-1.6, 78], [-1.6, 77.4], [-48.1, 77.4], [-48.1, 78], [-51.9, 78]]),
     dict(id="J", name="Building J", sub="Laboratory", km="អគារ J", style="barrel", floors=8, roof="blue",
          p=box(-113.5, 66, -62, 79), p2=box(-113.5, 79.5, -79, 90)),                                                  # HAND: two roofs
     dict(id="K", name="Building K", sub="Laboratory and workshop", km="អគារ K", style="barrel", floors=4, roof="blue", p=fp(1071432015)),

@@ -114,10 +114,11 @@ def flight(so, P, Q, across, width, col, thick=.22):
         f([a + dz + A, a + r + A, b + r + A, b + dz + A])
 
 
-def screen(so, glass, F, L, z0, row, rows, storey, storeys, C, s0=0., pw=2.25, windows=lambda k: (1.125, 6.75), depth=.24, skip=(), only=None, posts=.13, band=.14, reset=True):
+def screen(so, glass, F, L, z0, row, rows, storey, storeys, C, s0=0., pw=2.25, windows=lambda k: (1.125, 6.75), depth=.24, skip=(), only=None, posts=.13, band=.14, reset=True, grid=None):
     """The louvred wall of A and I: rows of boxes with slats, every second row moved by half a box, and a window in every third box of the
     middle row. windows(k) gives, for storey k, where the first window starts and how far to the next.
-    skip: stretches (a, b) left open; only: the lowest height that is drawn."""
+    skip: stretches (a, b) left open; only: the lowest height that is drawn; grid: where the boxes are counted from, when not from s0."""
+    grid = s0 if grid is None else grid
     spans = []
     a = s0
     for p, q in sorted(skip):
@@ -137,13 +138,13 @@ def screen(so, glass, F, L, z0, row, rows, storey, storeys, C, s0=0., pw=2.25, w
             f, step = windows(k)
             W = []
             if r == rows // 2:
-                s = s0 + f
+                s = grid + f
                 while s + pw < L + .01:
                     W.append(s)
                     s += step
             for a, b in spans:
-                sheet(so, F, a, b, lo, hi, -depth, C['slat'], 'louvre', (pw, row), (s0 + (pw / 2 if half else 0), lo))
-                s = s0 + (pw / 2 if half else 0)
+                sheet(so, F, a, b, lo, hi, -depth, C['slat'], 'louvre', (pw, row), (grid + (pw / 2 if half else 0), lo))
+                s = grid + (pw / 2 if half else 0)
                 while s < b + .01:
                     if a - .01 <= s:
                         post(so, F, min(max(s, a + posts / 2), b - posts / 2), posts, lo + band / 2, hi - band / 2, -depth, 0, C['frame'])
