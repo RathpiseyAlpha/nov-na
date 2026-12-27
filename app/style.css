@@ -109,10 +109,23 @@ svg.i { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor;
 .where #lang { padding-inline: 12px; }
 .credit { right: auto; left: 16px; }
 
+/* ways to look, the stick that moves you, and one short line about how */
+.pin i { font: 700 14px/1 var(--font); }
+.ctl.views { left: calc(50% + 186px); bottom: 24px; transform: translateX(-50%); justify-items: center; }
+#tell { background: #14262d; color: #fff; font-size: 14px; line-height: 1.45; font-weight: 500; padding: 8px 14px; border-radius: 10px; width: max-content; max-width: min(460px, calc(100vw - 660px)); text-align: center; text-wrap: balance; }
+.stick { left: 388px; bottom: 24px; width: 104px; height: 104px; border-radius: 50%; background: color-mix(in srgb, var(--card) 88%, transparent); box-shadow: var(--shadow); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.stick:active { cursor: grabbing; }
+.stick svg { position: absolute; width: 16px; height: 16px; color: var(--soft); left: calc(50% - 8px); top: 6px; pointer-events: none; }
+.stick svg:nth-of-type(2) { transform: rotate(90deg); left: auto; right: 6px; top: calc(50% - 8px); } .stick svg:nth-of-type(3) { transform: rotate(180deg); top: auto; bottom: 6px; } .stick svg:nth-of-type(4) { transform: rotate(-90deg); left: 6px; top: calc(50% - 8px); }
+.stick i { position: absolute; left: calc(50% - 22px); top: calc(50% - 22px); width: 44px; height: 44px; border-radius: 50%; background: var(--ink); box-shadow: 0 1px 4px rgb(20 38 45 / .35); pointer-events: none; }
+#lift button { touch-action: none; user-select: none; -webkit-user-select: none; }
+#app[data-wide] .ctl.views { left: 50%; } #app[data-wide] .stick { left: 16px; bottom: 48px; } #app[data-wide] #tell { max-width: min(460px, calc(100vw - 300px)); }
+
 /* full screen: only the map, small buttons and the credit the map data asks for */
 #app[data-wide] .panel { display: none; }
 #app[data-wide] .set.row button:not(#full) span { display: none; }
 @media (max-width: 1099px) { .set.row span { display: none; } }
+@media (min-width: 768px) and (max-width: 899px) { #app:not([data-wide]) .ctl.views { left: calc(50% + 220px); } .stick { width: 92px; height: 92px; } }
 
 @media (max-width: 767px) {
   .panel { left: 0; right: 0; top: auto; bottom: 0; width: auto; border-radius: 20px 20px 0 0; padding: 12px 12px max(12px, env(safe-area-inset-bottom)); gap: 8px; }
@@ -124,4 +137,8 @@ svg.i { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor;
   #plan { inset: 40px 8px calc(var(--sheet, 280px) + 8px); }
   .credit { left: 8px; top: 8px; bottom: auto; max-width: calc(100% - 128px); }
   .panel { max-height: 62dvh; overflow-y: auto; }
+  .ctl.views, #app[data-wide] .ctl.views { left: 8px; top: 42px; bottom: auto; transform: none; justify-items: start; } #tell, #app[data-wide] #tell { order: 2; max-width: calc(100vw - 128px); text-align: start; }
+  .stick, #app[data-wide] .stick { left: 16px; bottom: calc(var(--sheet, 0px) + 20px); width: 124px; height: 124px; } .stick i { width: 52px; height: 52px; left: calc(50% - 26px); top: calc(50% - 26px); }
+  /* fingers move the map without the stick; on foot and in the air the screen is for looking, and only the steps of a route stay */
+  #app:is([data-view=map], [data-view=spin]) .stick, #app:is([data-view=walk], [data-view=drone]) :is(.where, .field, #find, .trip .from), #app:is([data-view=walk], [data-view=drone]):not([data-trip]) .panel { display: none; }
 }

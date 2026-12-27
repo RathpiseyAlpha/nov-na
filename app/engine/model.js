@@ -2,8 +2,9 @@
 // Coordinates: the data is x east, y north; in the scene x = x, z = -y, and y is height. 1 unit = 1 metre.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { makeExplore, grain } from './explore.js';
 
-const V = THREE.Vector3;
+const V = THREE.Vector3, FOV = 26;            // the map's lens; walking and flying have their own, in explore.js
 export const NORTH = (7 * Math.PI) / 180;       // the campus grid is turned 7 degrees from true north
 const col = (h) => new THREE.Color(h);
 const rng = ((s) => () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; })(11);
@@ -356,7 +357,7 @@ export function createModel(canvas, data, { small = false, onView = () => {}, re
   renderer.setPixelRatio(ratio);
   renderer.toneMapping = THREE.NeutralToneMapping;          // keeps painted colours close to the design tokens
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
-  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(26, 1, 8, 5000);
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FOV, 1, 8, 5000);
   const controls = new OrbitControls(camera, canvas);
   Object.assign(controls, { enableDamping: !reduced, dampingFactor: .09, minDistance: 45, maxDistance: 2200, minPolarAngle: 0, maxPolarAngle: 1.36, screenSpacePanning: false, zoomToCursor: true, rotateSpeed: .7, zoomSpeed: 1.1 });
   // the same gestures as Google Earth: drag or one finger moves, right button (or Ctrl and drag) or two fingers turns and tilts
@@ -385,7 +386,7 @@ export function createModel(canvas, data, { small = false, onView = () => {}, re
   const paint = paintGround(data, small), tex = new THREE.CanvasTexture(paint.canvas); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const [gx0, gy0, gx1, gy1] = paint.box, sg = new THREE.ShapeGeometry(new THREE.Shape(data.campus.map((q) => new THREE.Vector2(...q)))), sp = sg.attributes.position, su = sg.attributes.uv;
   for (let i = 0; i < sp.count; i++) su.setXY(i, (sp.getX(i) - gx0) / (gx1 - gx0), (sp.getY(i) - gy0) / (gy1 - gy0));
-  sg.rotateX(-Math.PI / 2); const groundMat = std({ map: tex }), ground = new THREE.Mesh(sg, groundMat); ground.receiveShadow = true; root.ground.add(ground);
+  sg.rotateX(-Math.PI / 2); const groundMat = grain(std({ map: tex })), ground = new THREE.Mesh(sg, groundMat); ground.receiveShadow = true; root.ground.add(ground);
   const frontage = new Mesh(), edge = new Mesh(), campus = ccw(data.campus); edge.prism(campus, -.5, 0, C.trim, { top: false });
   // the campus wall, open at the three entrances
   const gates = data.places.filter((p) => p.kind === 'gate').map((p) => p.p);
@@ -435,7 +436,7 @@ export function createModel(canvas, data, { small = false, onView = () => {}, re
   const treeMats = [M.leaf, M.palm]; // trees never hide the route: see the stencil note at the route
   treeMats.forEach((m) => Object.assign(m, { stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc }));
   const t1 = treeShape(crown, small ? 1 : 2), t2 = treeShape(crown2, small ? 1 : 2);
-  [spread(t1, M.leaf, big, root.trees), spread(t2, M.leaf, big2, root.trees), spread(palmShape(), M.palm, palms, root.trees)].forEach((m) => { m.renderOrder = 3; });
+  [spread(t1, M.leaf, big, root.trees), spread(t2, M.leaf, big2, root.trees), spread(palmShape(), M.palm, palms, root.trees)].forEach((m, i) => { m.renderOrder = 3; m.userData.crown = i < 2 ? .34 : 0; });      // crown: where the leaves begin, as a part of the height
   const far = treeShape(crownOf(3, .92, .9), 1, col('#c9c9c4')), cityTrees = data.cityTrees.map(([x, y, r]) => ({ x, y, s: r * .95, sy: r * 1.5, turn: rng() * 6, color: '#ffffff', h: -.5 })), cityLeaf = spread(far, M.cityLeaf, cityTrees, root.city, false);
   const cars = [], motos = [], shades = ['#ffffff', '#f2f2f0', '#d8dbdc', '#5b6468', '#33393c', '#aab3b6', '#e9e4da'];
   for (const [a, b, y, , full, kind] of data.bays) for (let x = a + (kind === 'car' ? 1.3 : .4); x < b; x += kind === 'car' ? 2.6 : .85) if (rng() < full) (kind === 'car' ? cars : motos).push({ x, y: y + (rng() - .5) * .5, s: 1, turn: Math.PI / 2 + (rng() < .5 ? Math.PI : 0) + (rng() - .5) * .08, color: shades[(rng() * shades.length) | 0] });
@@ -474,7 +475,7 @@ export function createModel(canvas, data, { small = false, onView = () => {}, re
   const basic = (o) => new THREE.MeshBasicMaterial({ toneMapped: false, side: THREE.DoubleSide, ...o });
   const mark = { stencilWrite: true, stencilRef: 1, stencilZPass: THREE.ReplaceStencilOp }, skip = { stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc };
   const R = { line: basic({ map: chevron, ...mark }), rim: basic({ color: '#ffffff', ...mark }), ghost: basic({ color: PAINT.route, transparent: true, opacity: .34, depthTest: false, depthWrite: false, ...skip }) };
-  const ribbon = (p, w, y) => { const pos = [], uv = [], idx = []; let s = 0; p.forEach((q, i) => { const a = p[Math.max(0, i - 1)], b = p[Math.min(p.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l; if (i) s += Math.hypot(q[0] - p[i - 1][0], q[1] - p[i - 1][1]); const h = q[2] ?? 0; for (const d of [1, -1]) { pos.push(q[0] + nx * w * d, y + h, -(q[1] + ny * w * d)); uv.push(s / 7, d > 0 ? 1 : 0); } if (i) { const k = i * 2; idx.push(k - 2, k - 1, k, k, k - 1, k + 1); } }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return g; };
+  const ribbon = (p, w, y, long = 7) => { const pos = [], uv = [], idx = []; let s = 0; p.forEach((q, i) => { const a = p[Math.max(0, i - 1)], b = p[Math.min(p.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l; if (i) s += Math.hypot(q[0] - p[i - 1][0], q[1] - p[i - 1][1]); const h = q[2] ?? 0; for (const d of [1, -1]) { pos.push(q[0] + nx * w * d, y + h, -(q[1] + ny * w * d)); uv.push(s / long, d > 0 ? 1 : 0); } if (i) { const k = i * 2; idx.push(k - 2, k - 1, k, k, k - 1, k + 1); } }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return g; };
   const disc = (r, c, o) => { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 40).rotateX(-Math.PI / 2), basic({ color: c, ...o })); m.renderOrder = 2; return m; };
   const you = new THREE.Group(); you.add(disc(2.9, '#ffffff', mark), disc(2.1, PAINT.route, mark)); you.children[1].position.y = .05; const pulse = disc(2.9, PAINT.route, { transparent: true, opacity: .3, depthWrite: false }); you.add(pulse); you.position.y = .7; you.visible = false; scene.add(you);
   let points = null, along = [], total = 0;
@@ -506,7 +507,14 @@ export function createModel(canvas, data, { small = false, onView = () => {}, re
     if (inner) { add(ribbon(inner, .52, .1), R.rim, 1.8).userData.inner = 1; add(ribbon(inner, .36, .14), R.line, 2).userData.inner = 1; }
     root.route.children.forEach((m) => { if (m.userData.inner) m.visible = floor !== null; });
     along = [0]; for (let i = 1; i < p.length; i++) along.push(along[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); total = along[along.length - 1];
-    you.position.set(p[0][0], .7 + p[0][2], -p[0][1]);
+    you.position.set(p[0][0], .7 + p[0][2], -p[0][1]); if (ex.mode === 'walk') layLine();
+  }
+  // on foot the route is a narrow line on the floor itself: over steps, ramps and raised paving
+  const line = new THREE.Group(); scene.add(line); const flat = (o) => basic({ ...o, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), F = { rim: flat({ color: '#ffffff' }), line: flat({ map: chevron }) };
+  function layLine() {
+    line.children.forEach((m) => m.geometry.dispose()); line.clear(); if (!points) return;
+    const p = []; for (let d = 0; d < total; d += .5) p.push(at(d).p); p.push(at(total).p); const g = p.map((q) => ex.height(q[0], -q[1])), h = (i) => Math.max(...[-1, 0, 1].map((k) => g[Math.max(0, Math.min(g.length - 1, i + k))])); p.forEach((q, i) => { q[2] = h(i); });
+    [[.62, .07, F.rim], [.46, .09, F.line]].forEach(([w, y, m], i) => { const x = new THREE.Mesh(ribbon(p, w, y, 2.6), m); x.renderOrder = 1 + i * .1; line.add(x); });
   }
   const at = (d) => { d = Math.max(0, Math.min(total, d)); let i = 1; while (i < along.length - 1 && along[i] < d) i++; const t = (d - along[i - 1]) / (along[i] - along[i - 1] || 1), a = points[i - 1], b = points[i]; return { p: [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], dir: Math.atan2(b[1] - a[1], b[0] - a[0]) }; };
 
@@ -516,7 +524,7 @@ export function createModel(canvas, data, { small = false, onView = () => {}, re
   function setLight(name) {
     light = name; const L = LIGHTS[name], night = L.lamps > 0;
     scene.background = col(L.sky); uSky.value.set(L.sky).convertLinearToSRGB(); sun.color.set(L.sun); sun.intensity = L.sunPower; sun.position.set(...L.sunAt); hemi.color.set(L.above); hemi.groundColor.set(L.below); hemi.intensity = L.fill; scene.environmentIntensity = L.env;
-    root.lamps.visible = night; root.letters.children.forEach((m) => m.material.color.set(night ? '#ffffff' : m.userData.day)); M.city.color.set(L.tint); M.cityGround.color.set(L.tint); cityTint(); list.forEach((b) => b.parts.forEach((p) => { if (p.litMesh) p.litMesh.visible = night; })); you.children[0].material.color.set('#ffffff');
+    root.lamps.visible = night; root.letters.children.forEach((m) => m.material.color.set(night ? '#ffffff' : m.userData.day)); M.city.color.set(L.tint); M.cityGround.color.set(L.tint); cityTint(); ex.night(night); list.forEach((b) => b.parts.forEach((p) => { if (p.litMesh) p.litMesh.visible = night; })); you.children[0].material.color.set('#ffffff');
     renderer.shadowMap.needsUpdate = true; draw();
   }
   let cityReal = false; const cityTint = () => M.cityLeaf.color.set(cityReal ? '#8fa574' : PAINT.cityLeaf).multiply(col(LIGHTS[light].tint));
@@ -541,7 +549,7 @@ export function createModel(canvas, data, { small = false, onView = () => {}, re
   let w = 1, h = 1, pad = { l: 0, r: 0, t: 0, b: 0 }, tween = null;
   const dirOf = (az, tilt) => new V(Math.sin(tilt) * Math.sin(az), Math.cos(tilt), Math.sin(tilt) * Math.cos(az));
   function frame(pts, az, tilt, margin = 1.06) {   // the closest view from this angle that shows every point in the free part of the screen
-    const ty = Math.tan((camera.fov * Math.PI) / 360), fw = Math.max(.2, (w - pad.l - pad.r) / w), fh = Math.max(.2, (h - pad.t - pad.b) / h), dir = dirOf(az, Math.max(.001, tilt));
+    const ty = Math.tan((FOV * Math.PI) / 360), fw = Math.max(.2, (w - pad.l - pad.r) / w), fh = Math.max(.2, (h - pad.t - pad.b) / h), dir = dirOf(az, Math.max(.001, tilt));
     const up = new V(0, 1, 0), right = new V().crossVectors(up, dir).normalize(), top = new V().crossVectors(dir, right), c = new V(); pts.forEach((p) => c.add(p)); c.divideScalar(pts.length);
     let d = 100;
     for (let k = 0; k < 14; k++) { d = 0; for (const p of pts) { const v = p.clone().sub(c), z = v.dot(dir); d = Math.max(d, (Math.abs(v.dot(right)) * margin) / (ty * camera.aspect * fw) + z, (Math.abs(v.dot(top)) * margin) / (ty * fh) + z); }
@@ -551,7 +559,7 @@ export function createModel(canvas, data, { small = false, onView = () => {}, re
   const now = () => { const o = camera.position.clone().sub(controls.target), d = o.length(); return { target: controls.target.clone(), d, az: Math.atan2(o.x, o.z), tilt: Math.acos(Math.min(1, o.y / d)) }; };
   const place = (v) => { controls.target.copy(v.target); camera.position.copy(v.target).addScaledVector(dirOf(v.az, v.tilt), v.d); camera.lookAt(v.target); };
   const ease = (t) => (t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
-  function fly(to, ms = 950, then) { if (reduced || !ms) { place(to); controls.update(); draw(); then && then(); return; } const from = now(); let da = to.az - from.az; da = ((da + Math.PI * 3) % (Math.PI * 2)) - Math.PI; tween = { from, to, da, t0: performance.now(), ms, then }; wake(.1); }
+  function fly(to, ms = 950, then) { if (ex.mode) { const p = to.target.clone().addScaledVector(dirOf(to.az, to.tilt), to.d); ex.exit({ x: p.x, y: p.y, z: p.z, yaw: to.az, pitch: to.tilt - Math.PI / 2 }, ms && 1300, () => { place(to); controls.update(); then && then(); }); return; } if (reduced || !ms) { place(to); controls.update(); draw(); then && then(); return; } const from = now(); let da = to.az - from.az; da = ((da + Math.PI * 3) % (Math.PI * 2)) - Math.PI; tween = { from, to, da, t0: performance.now(), ms, then }; wake(.1); }
   const corners = (p, hh = 0) => { const [a, b, c, d] = bounds(p); return [a, c].flatMap((x) => [b, d].flatMap((y) => [new V(x, 0, -y), new V(x, hh, -y)])); };
   const upright = () => (w - pad.l - pad.r) / (h - pad.t - pad.b) < 1.2;      // a phone held upright looks along the campus from the east entrance
   const views = {
@@ -567,21 +575,35 @@ export function createModel(canvas, data, { small = false, onView = () => {}, re
     leg: (a, b) => { const m = Math.atan2(b[1] - a[1], b[0] - a[0]); return frame([a, b, [(a[0] + b[0]) / 2 + 12, (a[1] + b[1]) / 2], [(a[0] + b[0]) / 2 - 12, (a[1] + b[1]) / 2]].map((q) => new V(q[0], 0, -q[1])), m - Math.PI / 2, .84, 1.45); },
   };
 
+  // ---- on foot and as a drone (explore.js), and turning slowly around one point
+  const ex = makeExplore({ scene, camera, controls, canvas, data, list, uSky, reduced, small, draw: () => draw(), onManual: () => halt(), onTone: (v) => { renderer.toneMappingExposure = v; }, onMode: (m) => {
+    const foot = m === 'walk'; root.route.visible = !foot; line.visible = foot; you.scale.setScalar(foot ? 1e-4 : 1); if (foot) layLine();      // at eye level the route lies on the ground, and trees may stand in front of it
+  }, solids: () => { const meshes = [], trunks = new Set(root.trees.children); const add = (o) => o.traverse((m) => { if (m.isMesh && m.layers.test(camera.layers) && !trunks.has(m) && m !== ground && !m.userData.flat) { let v = true; for (let q = m; q && v; q = q.parent) v = q.visible; if (v) meshes.push(m); } }); for (const g of scene.children) if (![root.city, root.trees, root.letters, root.lamps, root.route, root.blocks, root.rooms, you, line, ex.sky].includes(g)) add(g); return [meshes, root.trees.children, gates]; } });
+  const circle = (b) => { const v = now(), pts = b && [...corners(b.p, b.height)]; if (!b) return { ...v, target: new V(Math.max(-190, Math.min(180, v.target.x)), 0, Math.max(-92, Math.min(92, v.target.z))), d: Math.max(120, v.d), tilt: Math.max(.86, Math.min(1.2, v.tilt)) }; let best = null; for (let i = 0; i < 6; i++) { const f = frame(pts, (i * Math.PI) / 6, 1, 1.25); if (!best || f.d > best.d) best = f; } const c = bounds(b.p); return { target: new V((c[0] + c[2]) / 2, 0, -(c[1] + c[3]) / 2), d: best.d, az: v.az, tilt: 1 }; };
+  function spin(on, b) { if (!on) { controls.autoRotate = false; return; } controls.autoRotateSpeed = .8; controls.autoRotate = true; fly(circle(b)); }
+  const halt = () => { if (walking) { const f = walking.end; walking = null; f && f(false); } };
+  // the stick and the keys move the map too: along the ground, faster from higher up
+  function slide(dt) { const v = now(), k = v.d * .6 * dt * (ex.drive.fast ? 2 : 1), l = Math.max(1, Math.hypot(ex.drive.x, ex.drive.y)), x = (ex.drive.x / l) * k, y = (ex.drive.y / l) * k; v.az += ex.drive.turn * 1.1 * dt; v.target.x += Math.cos(v.az) * x - Math.sin(v.az) * y; v.target.z += -Math.sin(v.az) * x - Math.cos(v.az) * y; if (ex.drive.up) v.d = Math.max(controls.minDistance, Math.min(controls.maxDistance, v.d * (1 + ex.drive.up * dt * .9))); place(v); stay(); }
+
   // ---- drawing only when something changes
   let queued = false, until = 0, walking = null, last = 0, quarter = 0; const hooks = [];
   const face = (az) => { const q = Math.round(az / (Math.PI / 2)); if (q !== quarter) { quarter = q; root.letters.children.forEach((m) => { m.rotation.y = q * Math.PI / 2; }); } };   // roof letters turn to stay readable
   const draw = () => { if (!queued) { queued = true; requestAnimationFrame(tick); } };
   const wake = (s) => { until = Math.max(until, performance.now() + s * 1000); draw(); };
   function tick(t) {
-    queued = false; const dt = Math.min(.05, (t - last) / 1000); last = t; let more = false;
-    if (tween) { const k = Math.min(1, (performance.now() - tween.t0) / tween.ms), q = ease(k), { from, to, da } = tween; place({ target: from.target.clone().lerp(to.target, q), d: from.d * (to.d / from.d) ** q, az: from.az + da * q, tilt: from.tilt + (to.tilt - from.tilt) * q }); if (k >= 1) { const f = tween.then; tween = null; controls.update(); f && f(); } more = true; }
+    queued = false; const dt = Math.max(0, Math.min(.05, (t - last) / 1000)); last = t; let more = false;
+    if (ex.mode) {
+      if (walking && !ex.gliding) { walking.d += dt * walking.speed; const a = at(walking.d), b = at(walking.d + 5); ex.follow(a.p, b.p, dt); walking.on(walking.d, total); if (walking.d >= total) { const f = walking.end; walking = null; f && f(true); } more = true; }
+      else more = ex.tick(dt) || !!walking;
+    }
+    else if (tween) { const k = Math.min(1, (performance.now() - tween.t0) / tween.ms), q = ease(k), { from, to, da } = tween; place({ target: from.target.clone().lerp(to.target, q), d: from.d * (to.d / from.d) ** q, az: from.az + da * q, tilt: from.tilt + (to.tilt - from.tilt) * q }); if (k >= 1) { const f = tween.then; tween = null; controls.update(); f && f(); } more = true; }
     else if (walking) { walking.d += dt * walking.speed; const a = at(walking.d), ahead = at(walking.d + 14); let turn = Math.atan2(ahead.p[1] - a.p[1], ahead.p[0] - a.p[0]) - Math.PI / 2; if (walking.d + 14 >= total) turn = walking.az; let da = ((turn - walking.az + Math.PI * 3) % (Math.PI * 2)) - Math.PI; walking.az += da * Math.min(1, dt * 1.7); you.position.set(a.p[0], .7 + entranceRise(...a.p), -a.p[1]); place({ target: new V(a.p[0], 2, -a.p[1]), d: small ? 105 : 92, az: walking.az, tilt: 1.02 }); walking.on(walking.d, total); if (walking.d >= total) { const f = walking.end; walking = null; f && f(true); } more = true; }
-    else more = controls.update() || more;
-    if ((performance.now() < until || walking) && !reduced) { more = true; chevron.offset.x -= dt * 1.1; const k = (t % 1800) / 1800; pulse.scale.setScalar(1 + k * 1.6); pulse.material.opacity = .32 * (1 - k); }
-    const az = Math.atan2(camera.position.x - controls.target.x, camera.position.z - controls.target.z); face(az);
+    else { if (ex.busy) { slide(dt); more = true; } more = controls.update(dt) || controls.autoRotate || more; }
+    if ((performance.now() < until || walking) && !reduced) { more = true; chevron.offset.x -= dt * (ex.mode === 'walk' ? .5 : 1.1); const k = (t % 1800) / 1800; pulse.scale.setScalar(1 + k * 1.6); pulse.material.opacity = .32 * (1 - k); }
+    const az = ex.mode ? ex.pose.yaw : Math.atan2(camera.position.x - controls.target.x, camera.position.z - controls.target.z); face(az);
     renderer.render(scene, camera); hooks.forEach((f) => f(az)); if (more) draw();
   }
-  controls.addEventListener('change', () => { if (!tween && !walking) stay(); draw(); }); controls.addEventListener('start', () => { tween = null; if (walking) { const f = walking.end; walking = null; f && f(false); } });
+  controls.addEventListener('change', () => { if (!tween && !walking && !ex.mode) stay(); draw(); }); controls.addEventListener('start', () => { tween = null; halt(); });
   function resize(W2, H2, p) { w = Math.max(1, W2); h = Math.max(1, H2); pad = { ...pad, ...p }; renderer.setSize(w, h, false); camera.aspect = w / h; camera.setViewOffset(w, h, -(pad.l - pad.r) / 2, (pad.b - pad.t) / 2, w, h); camera.updateProjectionMatrix(); draw(); }
 
   // ---- screen position of a point, and what is under the pointer
@@ -599,6 +621,13 @@ export function createModel(canvas, data, { small = false, onView = () => {}, re
   return {
     list, H, views, replaceForecourt, setRoute, setLight, setCity, setLabels, setGoal, setHover, setFloor, fly, resize, project, pick, draw, wake, still, onDraw: (f) => hooks.push(f), levelY, renderer,
     zoom: (k) => { const v = now(); v.d = Math.max(controls.minDistance, Math.min(controls.maxDistance, v.d * k)); fly(v, 260); }, north: () => { const v = now(); v.az = -NORTH; fly(v, 500); }, look: now,
-    walk: (on, end, speed = 26) => { walking = { d: 0, speed, az: at(0).dir - Math.PI / 2, on, end }; draw(); }, stop: () => { if (walking) { const f = walking.end; walking = null; f && f(false); } }, get walking() { return !!walking; }, info: () => renderer.info.render, controls,
+    rest: () => { until = 0; }, walk: (on, end) => { if (ex.mode) { const b = at(6).p; ex.go(ex.stand(points[0], b, true), 'walk', 1100); walking = { d: 0, speed: 6.5, on, end }; } else walking = { d: 0, speed: 26, az: at(0).dir - Math.PI / 2, on, end }; draw(); }, stop: halt,
+    // the four ways to look: null (the map), walk, drone. at and to: where a walk starts and which way it faces
+    get mode() { return ex.mode; }, drive: ex.drive, moved: () => { tween = null; halt(); draw(); }, spin, get spinning() { return controls.autoRotate; }, compass: () => ex.north(-NORTH), at: () => [ex.pose.x, -ex.pose.z], changed: () => { ex.forget(); if (ex.mode === 'walk') layLine(); }, explore: ex,
+    // without a place, the walk starts at the first free spot of the route
+    foot: (a, b, exact) => { halt(); if (!a) { let d = Math.min(5, total / 3); while (d < Math.min(20, total) && !ex.roomy(at(d).p[0], -at(d).p[1])) d += .5; a = at(d).p; b = at(d + 7).p; } tween = null; controls.autoRotate = false; ex.enter('walk', ex.stand(a, b, exact)); },
+    drone: (a, b) => { halt(); tween = null; controls.autoRotate = false; if (a) { const yaw = Math.atan2(a[0] - b[0], b[1] - a[1]); ex.enter('drone', ex.hover(a[0] + Math.sin(yaw) * 34, -a[1] + Math.cos(yaw) * 34, yaw, 26)); return; } const v = now(); if (ex.mode) { ex.enter('drone', ex.hover(ex.pose.x + Math.sin(v.az) * 26, ex.pose.z + Math.cos(v.az) * 26, v.az, 30)); return; } const d = Math.max(60, Math.min(190, v.d * .5)); ex.enter('drone', { ...ex.hover(v.target.x + Math.sin(v.az) * d * .86, v.target.z + Math.cos(v.az) * d * .86, v.az, d * .5), pitch: -.42 }); },
+    land: (ms) => { const p = ex.pose, k = ex.mode === 'drone' ? p.y / Math.tan(Math.max(.25, -p.pitch)) : 10; fly({ target: new V(Math.max(-190, Math.min(180, p.x - Math.sin(p.yaw) * Math.min(k, 120))), 0, Math.max(-92, Math.min(92, p.z - Math.cos(p.yaw) * Math.min(k, 120)))), d: 260, az: p.yaw, tilt: .9 }, ms); },
+    get walking() { return !!walking; }, info: () => renderer.info.render, controls,
   };
 }

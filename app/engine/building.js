@@ -2,6 +2,7 @@
 // Light was calculated in Blender and is stored in pictures (walls, roofs, ground) and in the corner colours (small parts),
 // so nothing here is lit twice: only glass and steel react to the live view.
 import * as THREE from 'three';
+import { grain } from './explore.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const SCALE = { day: 1.5, evening: 2.0 };            // the same numbers as in buildings/ and building-f/: export.py and lightpics.py
@@ -165,8 +166,8 @@ export async function addGround(model, place, g, edge, { small = false, light: f
     pos.push(x, .05, -y); uv.push((x + 197) / 384, (y + 97.5) / 194.8); uv1.push(i / nx, 1 - j / ny); co.push(1, 1, 1, a * a * (3 - 2 * a)); if (i < nx && j < ny) { const k = j * (nx + 1) + i; ix.push(k, k + 1, k + nx + 2, k, k + nx + 2, k + nx + 1); }
   }
   const geo = new THREE.BufferGeometry(); for (const [n, a, s] of [['position', pos, 3], ['uv', uv, 2], ['uv1', uv1, 2], ['color', co, 4]]) geo.setAttribute(n, new THREE.Float32BufferAttribute(a, s)); geo.setIndex(ix);
-  const gm = new THREE.MeshBasicMaterial({ map: src.material.map, lightMap: pics[first], lightMapIntensity: Math.PI * SCALE[first] * YARD[first], vertexColors: true, transparent: true, depthWrite: false });
-  const mesh = new THREE.Mesh(geo, gm); mesh.renderOrder = -1; scene.add(mesh); let light = first; model.draw();
+  const gm = grain(new THREE.MeshBasicMaterial({ map: src.material.map, lightMap: pics[first], lightMapIntensity: Math.PI * SCALE[first] * YARD[first], vertexColors: true, transparent: true, depthWrite: false }));
+  const mesh = new THREE.Mesh(geo, gm); mesh.renderOrder = -1; mesh.userData.flat = true; scene.add(mesh); let light = first; model.draw();
   async function setLight(name) { light = name; if (!pics[name]) { pics[name] = await load(name); if (light !== name) return; } gm.lightMap = pics[name]; gm.lightMapIntensity = Math.PI * SCALE[name] * YARD[name]; model.draw(); }
   return { setLight, setGoal() {}, show(v) { mesh.visible = v; model.draw(); }, mesh };
 }
