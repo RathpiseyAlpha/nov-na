@@ -17,7 +17,7 @@ const MARKUP = (name) => `
       <div class="acts" id="acts"><button class="btn main" id="walk" type="button"></button><button class="btn" id="whole" type="button"></button></div>
     </div>
   </div>
-  <div class="ctl ne only3d"><div class="set row"><button id="light" type="button"></button><button id="city" type="button" aria-pressed="false"></button></div></div>
+  <div class="ctl ne only3d"><div class="set row"><button id="light" type="button"></button><button id="city" type="button" aria-pressed="false"></button></div><div class="set row"><button id="names" type="button"></button><button id="full" type="button"></button></div></div>
   <div class="ctl se only3d"><div class="set"><button id="flat" type="button">2D</button><button id="north" type="button"><svg viewBox="0 0 26 26" id="needle" aria-hidden="true"><path d="M13 2 18 13H8Z" fill="#d8352a"/><path d="M13 24 8 13h10Z" fill="currentColor" opacity=".45"/></svg></button></div><div class="set" id="zoom"><button id="in" type="button">${icon('plus')}</button><button id="outz" type="button">${icon('minus')}</button></div></div>
   <p class="credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, Esri</p>`;
 
@@ -26,16 +26,16 @@ const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 const T = {
-  en: { where: 'Where do you want to go?', from: 'Start from', min: 'min', m: 'm', walk: 'Preview the walk', stop: 'Stop', whole: 'Whole route', clear: 'Choose another place', prev: 'Previous step', next: 'Next step', floors: 'Floors', out: 'Outside', none: 'Nothing found. Try a building letter, “canteen” or “toilet”.', sample: 'Rooms are a sample, not the real plan of Building H.', made: 'Sample room: these indoor directions are not real yet.', noway: 'No open path to this place. Try another entrance.', day: 'Day', evening: 'Evening', city: 'City in colour', back: 'All places', other: 'ខ្មែរ', flat: 'Switch between 2D and 3D', north: 'Turn north to the top', zin: 'Zoom in', zout: 'Zoom out', model: '3D map. Use the search box and the steps to move around it.',
+  en: { where: 'Where do you want to go?', from: 'Start from', min: 'min', m: 'm', walk: 'Preview the walk', stop: 'Stop', whole: 'Whole route', clear: 'Choose another place', prev: 'Previous step', next: 'Next step', floors: 'Floors', out: 'Outside', none: 'Nothing found. Try a building letter, “canteen” or “toilet”.', sample: 'Rooms are a sample, not the real plan of Building H.', made: 'Sample room: these indoor directions are not real yet.', noway: 'No open path to this place. Try another entrance.', day: 'Day', evening: 'Evening', city: 'City in colour', hide: 'Hide labels', show: 'Show labels', full: 'Full screen', unfull: 'Exit full screen', back: 'All places', other: 'ខ្មែរ', flat: 'Switch between 2D and 3D', north: 'Turn north to the top', zin: 'Zoom in', zout: 'Zoom out', model: '3D map. Use the search box and the steps to move around it.',
     kinds: { building: 'Buildings', room: 'Rooms', food: 'Food', toilet: 'Toilets', office: 'Offices', parking: 'Parking', sport: 'Sport', gate: 'Entrances' }, room: (r) => `Room ${r}`, inside: (b, f) => `${b}, ${f ? `floor ${f}` : 'ground floor'}`,
     straight: (m, u) => `Go straight for ${m}\u00a0m${u ? `, through the open hall of ${u}` : ''}`, turn: (d, n, m, u) => `Turn ${d}${n ? ` at ${n}` : ''}, then walk ${m}\u00a0m${u ? ` through the open hall of ${u}` : ''}`, up: (b, f) => (f ? `Go into ${b} and take the stairs to floor ${f}` : `Go into ${b}`), door: (r, n) => `Room ${r} is the ${['first', 'second', 'third', 'fourth'][n - 1]} door on the right`, there: (n) => `You are at ${n}`, stairs: 'Stairs' },
-  km: { where: 'ចង់ទៅណា?', from: 'ចាប់ផ្ដើមពី', min: 'នាទី', m: 'ម៉ែត្រ', walk: 'សាកដើរមើល', stop: 'ឈប់', whole: 'ផ្លូវទាំងមូល', clear: 'ជ្រើសកន្លែងផ្សេង', prev: 'ជំហានមុន', next: 'ជំហានបន្ទាប់', floors: 'ជាន់', out: 'ខាងក្រៅ', none: 'រកមិនឃើញទេ។ សាកវាយអក្សរអគារ ឬ «អាហារដ្ឋាន»។', sample: 'បន្ទប់ទាំងនេះជាគំរូ មិនមែនប្លង់ពិតរបស់អគារ H ទេ។', made: 'បន្ទប់គំរូ៖ ការណែនាំក្នុងអគារមិនទាន់ពិតទេ។', noway: 'គ្មានផ្លូវទៅកន្លែងនេះទេ។ សាកច្រកចូលផ្សេង។', day: 'ថ្ងៃ', evening: 'ល្ងាច', city: 'ទីក្រុងពណ៌', back: 'កន្លែងទាំងអស់', other: 'English', flat: 'ប្ដូររវាង 2D និង 3D', north: 'បង្វិលទិសខាងជើងទៅលើ', zin: 'ពង្រីក', zout: 'បង្រួម', model: 'ផែនទី 3D។ ប្រើប្រអប់ស្វែងរក និងជំហាន ដើម្បីផ្លាស់ទី។',
+  km: { where: 'ចង់ទៅណា?', from: 'ចាប់ផ្ដើមពី', min: 'នាទី', m: 'ម៉ែត្រ', walk: 'សាកដើរមើល', stop: 'ឈប់', whole: 'ផ្លូវទាំងមូល', clear: 'ជ្រើសកន្លែងផ្សេង', prev: 'ជំហានមុន', next: 'ជំហានបន្ទាប់', floors: 'ជាន់', out: 'ខាងក្រៅ', none: 'រកមិនឃើញទេ។ សាកវាយអក្សរអគារ ឬ «អាហារដ្ឋាន»។', sample: 'បន្ទប់ទាំងនេះជាគំរូ មិនមែនប្លង់ពិតរបស់អគារ H ទេ។', made: 'បន្ទប់គំរូ៖ ការណែនាំក្នុងអគារមិនទាន់ពិតទេ។', noway: 'គ្មានផ្លូវទៅកន្លែងនេះទេ។ សាកច្រកចូលផ្សេង។', day: 'ថ្ងៃ', evening: 'ល្ងាច', city: 'ទីក្រុងពណ៌', hide: 'លាក់ឈ្មោះ', show: 'បង្ហាញឈ្មោះ', full: 'ពេញអេក្រង់', unfull: 'ចេញពីពេញអេក្រង់', back: 'កន្លែងទាំងអស់', other: 'English', flat: 'ប្ដូររវាង 2D និង 3D', north: 'បង្វិលទិសខាងជើងទៅលើ', zin: 'ពង្រីក', zout: 'បង្រួម', model: 'ផែនទី 3D។ ប្រើប្រអប់ស្វែងរក និងជំហាន ដើម្បីផ្លាស់ទី។',
     kinds: { building: 'អគារ', room: 'បន្ទប់', food: 'អាហារ', toilet: 'បង្គន់', office: 'ការិយាល័យ', parking: 'ចំណត', sport: 'កីឡា', gate: 'ច្រកចូល' }, room: (r) => `បន្ទប់ ${r}`, inside: (b, f) => `${b} ${f ? `ជាន់ទី ${f}` : 'ជាន់ផ្ទាល់ដី'}`,
     straight: (m, u) => `ដើរត្រង់ ${m} ម៉ែត្រ${u ? ` កាត់តាមក្រោម ${u}` : ''}`, turn: (d, n, m, u) => `បត់${d === 'left' ? 'ឆ្វេង' : 'ស្ដាំ'}${n ? `នៅ ${n}` : ''} រួចដើរ ${m} ម៉ែត្រ${u ? ` កាត់តាមក្រោម ${u}` : ''}`, up: (b, f) => (f ? `ចូល${b} រួចឡើងជណ្ដើរទៅជាន់ទី ${f}` : `ចូល${b}`), door: (r, n) => `បន្ទប់ ${r} គឺទ្វារទី ${n} នៅខាងស្ដាំ`, there: (n) => `ដល់ ${n} ហើយ`, stairs: 'ជណ្ដើរ' },
 };
 
 // place: one record of places/index.json. goal: the id of a building or place, or a kind such as food. Returns what landing.js needs.
-export async function openMap(host, place, { lang = 'en', dark = false, goal = '', onBack, onLang, onReady }) {
+export async function openMap(host, place, { lang = 'en', goal = '', onBack, onLang, onReady }) {
 let t = T[lang]; const base = `places/${place.id}/`;
 const nameOf = (o) => (lang === 'km' && o.km) || o.name;
 
@@ -50,7 +50,7 @@ const spots = [
 ];
 const LETTERS = spots.filter((s) => s.kind === 'building').sort((a, b) => a.letter.localeCompare(b.letter));
 
-let model = null, dest = null, from = place.start || data.places.find((p) => p.kind === 'gate').id, trip = { route: null, floor: null }, step = 0, steps = [], kind = 'building', open = true, light = dark ? 'evening' : 'day';
+let model = null, dest = null, from = place.start || data.places.find((p) => p.kind === 'gate').id, trip = { route: null, floor: null }, step = 0, steps = [], kind = 'building', open = true, labels = true, wide = false, light = 'day';      // every visit starts in daylight, whatever the device's theme; the button changes it
 
 // ---- the map, or a flat plan when 3D is not available
 let NORTH = 0;
@@ -84,8 +84,8 @@ function size() {
   const sheet = $('panel').offsetHeight; document.documentElement.style.setProperty('--sheet', sheet + 'px');
   if (!model) return;
   const A = $('app').getBoundingClientRect(), W = $('app').clientWidth, H = $('app').clientHeight;
-  area = { W, H, L: phone() ? 0 : 372, B: phone() ? H - sheet : H, busy: [...document.querySelectorAll('#app .set, .credit')].map((e) => e.getBoundingClientRect()).filter((r) => r.width).map((r) => [r.left - A.left, r.top - A.top, r.right - A.left, r.bottom - A.top]) };
-  model.resize(W, H, phone() ? { l: 0, r: 0, t: 40, b: sheet } : { l: 364, r: 62, t: 20, b: 20 });
+  area = { W, H, L: phone() || wide ? 0 : 372, B: phone() ? H - sheet : H, busy: [...document.querySelectorAll('#app .set, .credit')].map((e) => e.getBoundingClientRect()).filter((r) => r.width).map((r) => [r.left - A.left, r.top - A.top, r.right - A.left, r.bottom - A.top]) };
+  model.resize(W, H, phone() ? { l: 0, r: 0, t: 40, b: sheet } : { l: wide ? 62 : 364, r: 62, t: 20, b: 20 });
 }
 
 // ---- pins: placed with transforms only; their sizes are read once, not on every frame
@@ -105,11 +105,11 @@ function buildPins() {
 function placePins(az) {
   const { W, L, B } = area, put = [...area.busy];
   for (const p of pins) {
-    const s = model.project(p.p[0], p.p[1], p.z), y = Math.round(s.y - (p.goal ? p.h : p.h / 2)), mid = p.goal || p.room;
+    const s = model.project(p.p[0], p.p[1], p.z), can = labels && s.ok && !model.walking, y = Math.round(s.y - (p.goal ? p.h : p.h / 2)), mid = p.goal || p.room;
     let x = 0, box = null; const fits = (left) => { x = Math.round(left); box = [x - 3, y - 3, x + p.w + 3, y + p.h + 3]; return box[2] < W - 4 && box[0] > L && box[1] > 4 && box[3] < B && !put.some((q) => box[0] < q[2] && box[2] > q[0] && box[1] < q[3] && box[3] > q[1]); };
     const left = s.x - (mid ? p.w / 2 : 14), kept = p.goal && s.x > L && s.x < W ? Math.max(L + 8, Math.min(W - p.w - 8, left)) : left;      // the name of the destination slides in from the edge instead of vanishing
-    let ok = s.ok && !model.walking && fits(kept), flip = false;
-    if (!ok && s.ok && !model.walking && !mid && p.w > 40) ok = flip = fits(s.x - p.w + 14);   // no room on the right: the name goes on the left
+    let ok = can && fits(kept), flip = false;
+    if (!ok && can && !mid && p.w > 40) ok = flip = fits(s.x - p.w + 14);   // no room on the right: the name goes on the left
     p.box = ok ? box : null; if (ok) { put.push(box); if (flip !== p.flip) { p.flip = flip; p.el.style.flexDirection = flip ? 'row-reverse' : ''; } p.el.style.transform = `translate(${x}px,${y}px)`; } p.el.style.visibility = ok ? 'visible' : 'hidden';
   }
   $('needle').style.transform = `rotate(${az + NORTH}rad)`;
@@ -162,6 +162,7 @@ function draw() {
   }
   $('fromLabel').textContent = t.from; $('from').innerHTML = spots.filter((s) => s.kind === 'gate').map((s) => `<option value="${s.id}" ${s.id === from ? 'selected' : ''}>${esc(nameOf(s))}</option>`).join('');
   const L = $('light'); L.innerHTML = icon(light === 'day' ? 'moon' : 'sun') + `<span>${esc(light === 'day' ? t.evening : t.day)}</span>`; L.setAttribute('aria-label', light === 'day' ? t.evening : t.day); $('city').innerHTML = icon('city') + `<span>${esc(t.city)}</span>`; $('city').setAttribute('aria-label', t.city);
+  for (const [id, pic, w] of [['names', 'tag', labels ? t.hide : t.show], ['full', wide ? 'unfull' : 'full', wide ? t.unfull : t.full]]) { $(id).innerHTML = icon(pic) + `<span>${esc(w)}</span>`; $(id).setAttribute('aria-label', w); $(id).title = w; }
   size(); if (model) { buildPins(); model.draw(); }
 }
 
@@ -195,19 +196,30 @@ if (model) {
     const ends = []; let s = 0; steps.forEach((x) => { if (x.a) { s += Math.hypot(x.b[0] - x.a[0], x.b[1] - x.a[1]); ends.push(s); } }); const all = s;
     model.walk((d, total) => { const k = ends.findIndex((v) => (d / total) * all < v); if (k >= 0 && k !== step) { step = k; draw(); } }, (done) => { if (done) goStep(steps.length - 1); draw(); }); draw();
   };
-  $('light').onclick = () => { light = light === 'day' ? 'evening' : 'day'; model.setLight(light); draw(); };
+  $('light').onclick = () => { light = light === 'day' ? 'evening' : 'day'; model.setLight(light); host.dataset.light = light; draw(); };
   $('city').onclick = () => { const on = $('city').getAttribute('aria-pressed') !== 'true'; $('city').setAttribute('aria-pressed', on); model.setCity(on); };
+  $('names').onclick = () => setLabels(!labels); $('full').onclick = () => setWide(!wide);
   $('in').onclick = () => model.zoom(.72); $('outz').onclick = () => model.zoom(1.38); $('north').onclick = () => model.north();
   $('flat').onclick = () => { model.stop(); model.wake(9); model.fly(model.look().tilt > .12 ? model.views.top() : home()); }; model.onDraw((az) => { $('flat').textContent = model.look().tilt > .12 ? '2D' : '3D'; placePins(az); });
   $('map').addEventListener('contextmenu', (e) => e.preventDefault());
   // pins let every gesture through to the map; a tap is matched to a pin here, with at least 44 by 44 pixels to hit
   const pinAt = ([x, y]) => { const hit = pins.find((p) => p.box && !p.room && x >= Math.min(p.box[0], (p.box[0] + p.box[2]) / 2 - 22) - 2 && x <= Math.max(p.box[2], (p.box[0] + p.box[2]) / 2 + 22) + 2 && y >= Math.min(p.box[1], (p.box[1] + p.box[3]) / 2 - 22) && y <= Math.max(p.box[3], (p.box[1] + p.box[3]) / 2 + 22)); return hit ? hit.o : null; };
   let down = null; const at = (e) => { const r = $('map').getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-  $('map').addEventListener('pointerdown', (e) => { down = at(e); }); $('map').addEventListener('pointerup', (e) => { const p = at(e); if (down && Math.hypot(p[0] - down[0], p[1] - down[1]) < 5) { const o = pinAt(p), b = o ? null : model.pick(...p); if (o) choose(o); else if (b) choose(spots.find((s) => s.building === b)); } down = null; });
-  let last = 0; $('map').addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse' || e.buttons || performance.now() - last < 60) return; last = performance.now(); const p = at(e), o = pinAt(p), b = o ? null : model.pick(...p), n = o || b; model.setHover(b); $('map').classList.toggle('on', !!n); $('tip').hidden = !n; if (n) { $('tip').textContent = nameOf(n) + (n.sub && lang === 'en' ? ': ' + n.sub : ''); $('tip').style.transform = `translate(${Math.round(p[0] + 14)}px,${Math.round(p[1] + 14)}px)`; } });
+  $('map').addEventListener('pointerdown', (e) => { down = at(e); }); $('map').addEventListener('pointerup', (e) => { const p = at(e); if (looking()) { down = null; return; } if (down && Math.hypot(p[0] - down[0], p[1] - down[1]) < 5) { const o = pinAt(p), b = o ? null : model.pick(...p); if (o) choose(o); else if (b) choose(spots.find((s) => s.building === b)); } down = null; });
+  let last = 0; $('map').addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse' || e.buttons || !labels || performance.now() - last < 60) return; last = performance.now(); const p = at(e), o = pinAt(p), b = o ? null : model.pick(...p), n = o || b; model.setHover(b); $('map').classList.toggle('on', !!n); $('tip').hidden = !n; if (n) { $('tip').textContent = nameOf(n) + (n.sub && lang === 'en' ? ': ' + n.sub : ''); $('tip').style.transform = `translate(${Math.round(p[0] + 14)}px,${Math.round(p[1] + 14)}px)`; } });
   $('map').addEventListener('pointerleave', () => { model.setHover(null); $('tip').hidden = true; });
 }
-let shown = true; addEventListener('resize', () => { if (!shown) return; size(); if (model) model.fly(home(), 0); });
+let shown = true; addEventListener('resize', () => { if (!shown) return; size(); if (model && !wide && performance.now() - turned > 1500) model.fly(home(), 0); });      // going in or out of full screen keeps the view the person chose
+
+// ---- labels, and the full-screen view: only the map, without the panel or any label. Where the browser has no full screen (iPhone), the page itself does the same
+let turned = -1e4, before = true; const looking = () => wide && !labels;      // just looking: a tap does not start a route
+function setLabels(v) { labels = v; model.setLabels(v); if (!v) { model.setHover(null); $('tip').hidden = true; $('map').classList.remove('on'); } draw(); }
+function setWide(v) {
+  if (v === wide) return; wide = v; turned = performance.now(); if (v) before = labels; host.toggleAttribute('data-wide', v); setLabels(v ? false : before);
+  if (v) { const ask = document.documentElement.requestFullscreen?.(); if (ask) ask.catch(() => {}); } else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+}
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) setWide(false); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && wide) setWide(false); });
 
 // ---- arriving: the camera starts where the picture on the front page was taken, then flies to the place
 const go = (id) => {
@@ -216,11 +228,11 @@ const go = (id) => {
   dest = null; open = true; trip = { route: null, floor: null }; steps = []; $('q').value = ''; if (model) { model.setGoal(null); model.setRoute(null, null); } else drawPlan(); draw(); if (model) model.fly(home());
 };
 if (model) {
-  model.setLight(light); size(); const v = place.hero && place.hero[phone() ? 'tall' : 'wide'];
+  model.setLight(light); host.dataset.light = light; size(); const v = place.hero && place.hero[phone() ? 'tall' : 'wide'];
   if (v && !REDUCED) { const c = model.views.campus(); c.target.set(v.view[0], 0, -v.view[1]); model.fly({ target: c.target, d: v.view[2], az: v.view[3], tilt: v.view[4] }, 0); }
   $('panel').addEventListener('transitionend', size);
 }
 draw(); if (model) model.draw(); await new Promise((r) => setTimeout(r, 60)); onReady && onReady(); go(goal);
 document.fonts.ready.then(() => { if (shown) { size(); buildPins(); if (model) model.draw(); } });
-return { go, setLang, show: (v) => { shown = v; if (!v && model) model.stop(); if (v) size(); }, model, spots, get dest() { return dest; }, get steps() { return steps; }, get trip() { return trip; } };
+return { go, setLang, show: (v) => { shown = v; if (!v) setWide(false); if (!v && model) model.stop(); if (v) size(); }, model, spots, get dest() { return dest; }, get steps() { return steps; }, get trip() { return trip; } };
 }

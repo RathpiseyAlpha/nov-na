@@ -35,7 +35,9 @@ svg.i { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor;
 [hidden] { display: none !important; }
 
 /* ---- the map ---- */
-#app { position: relative; height: 100dvh; background: var(--haze); overflow: hidden; isolation: isolate; }
+/* The map starts in daylight on every device; its panel follows the Evening button, not the device's theme */
+#app { color-scheme: light; color: var(--ink); position: relative; height: 100dvh; background: var(--haze); overflow: hidden; isolation: isolate; }
+#app[data-light=evening] { color-scheme: dark; }
 #app canvas#map { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
 #app canvas#map.on { cursor: pointer; }
 #pins { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; }
@@ -89,7 +91,7 @@ svg.i { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor;
 .step-nav { display: none; }
 
 .ctl { position: absolute; z-index: 3; display: grid; gap: 8px; }
-.ctl.se { right: 16px; bottom: 40px; } .ctl.ne { right: 16px; top: 16px; justify-items: end; } .ctl.fl { right: 16px; top: 74px; }
+.ctl.se { right: 16px; bottom: 40px; } .ctl.ne { right: 16px; top: 16px; justify-items: end; grid-auto-flow: column; } .ctl.fl { right: 16px; top: 74px; }
 .set { background: var(--card); border-radius: 14px; box-shadow: var(--shadow); display: grid; overflow: hidden; }
 .set button { width: 46px; height: 46px; border: 0; background: none; display: grid; place-items: center; cursor: pointer; font-weight: 700; font-size: 15px; }
 .set button:hover { background: var(--sunk); } .set button + button { border-top: 1px solid var(--line); }
@@ -107,13 +109,18 @@ svg.i { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor;
 .where #lang { padding-inline: 12px; }
 .credit { right: auto; left: 16px; }
 
+/* full screen: only the map, small buttons and the credit the map data asks for */
+#app[data-wide] .panel { display: none; }
+#app[data-wide] .set.row button:not(#full) span { display: none; }
+@media (max-width: 1099px) { .set.row span { display: none; } }
+
 @media (max-width: 767px) {
   .panel { left: 0; right: 0; top: auto; bottom: 0; width: auto; border-radius: 20px 20px 0 0; padding: 12px 12px max(12px, env(safe-area-inset-bottom)); gap: 8px; }
   .trip { grid-template-columns: minmax(0, 1fr) auto; align-items: center; } .steps { grid-column: 1 / -1; } .trip .from, .trip .hint { grid-column: 1 / -1; }
   .steps li:not(.on) { display: none; } .steps .on button { min-height: 56px; }
   .step-nav { display: flex; gap: 6px; } .step-nav button { border: 1px solid var(--line); width: 46px; height: 46px; border-radius: 12px; background: var(--card); display: grid; place-items: center; } .step-nav button:disabled { opacity: .4; }
   .acts { grid-column: 1 / -1; } .sum { display: grid; gap: 0; } .sum b { font-size: 24px; } .sum span { font-size: 14px; line-height: 1.35; }
-  .ctl.se { bottom: calc(var(--sheet, 280px) + 12px); right: 12px; } .ctl.ne { right: 12px; top: 12px; } .ctl.fl { right: auto; left: 12px; top: auto; bottom: calc(var(--sheet, 280px) + 12px); } #floors { grid-auto-flow: column; } #floors button { width: 44px; } #floors button + button { border-top: 0; border-inline-start: 1px solid var(--line); } .set.row span { display: none; } .set.row button { width: 46px; padding: 0; justify-content: center; }
+  .ctl.se { bottom: calc(var(--sheet, 280px) + 12px); right: 12px; } .ctl.ne { right: 12px; top: 12px; grid-auto-flow: row; } .ctl.fl { right: auto; left: 12px; top: auto; bottom: calc(var(--sheet, 280px) + 12px); } #floors { grid-auto-flow: column; } #floors button { width: 44px; } #floors button + button { border-top: 0; border-inline-start: 1px solid var(--line); } #app .set.row span { display: none; } .set.row button { width: 46px; padding: 0; justify-content: center; }
   #plan { inset: 40px 8px calc(var(--sheet, 280px) + 8px); }
   .credit { left: 8px; top: 8px; bottom: auto; max-width: calc(100% - 128px); }
   .panel { max-height: 62dvh; overflow-y: auto; }

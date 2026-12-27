@@ -23,7 +23,7 @@ function drawStage() {
   $('stage').innerHTML = `<div class="shot" style="--ar:${W0 / H0}"><img src="pictures/hero-${n}-${light()}.webp" data-pic="/hero-${n}" alt=""></div><div class="veil"></div><div class="shot" style="--ar:${W0 / H0}"><svg viewBox="0 0 ${W0} ${H0}"><path class="edge" pathLength="1" d="${d}"/><path class="way" pathLength="1" d="${d}"/></svg>
     ${Object.entries(h.labels).filter(([k]) => k !== 'goal').map(([k, p]) => `<div class="tag" ${at(p)}>${esc(w.kind[k])}</div>`).join('')}<div class="gate" ${at(h.line[0])}>${esc(w.start)}</div><div class="mark" ${at(h.labels.goal)}><b>${esc(w.goal)}</b></div></div>`;
 }
-const door = (p) => { const [W0, H0] = p.hero[innerWidth < 600 ? 'tall' : 'wide'].size; return `<div class="shot" style="--ar:${W0 / H0}">${img(p, innerWidth < 600 ? 'hero-tall' : 'hero-wide', '', false)}</div>`; };   // the opening screen shows the place itself
+const door = (p) => { const [W0, H0] = p.hero[innerWidth < 600 ? 'tall' : 'wide'].size; return `<div class="shot" style="--ar:${W0 / H0}"><img src="places/${p.id}/pictures/${innerWidth < 600 ? 'hero-tall' : 'hero-wide'}-day.webp" alt=""></div>`; };   // the opening screen shows the place itself, by day like the map behind it
 
 // ---- the places: the same card for one place or for many. A single one lies on its side and fills the row
 function drawPlaces() {
@@ -106,7 +106,7 @@ async function route() {
   try {
     if (map) { map.show(false); if (map.model) map.model.renderer.dispose(); map = null; }
     const { openMap } = await import('./map.js'); if (mine !== ticket) return; bar.firstChild.style.width = '45%'; $('app').hidden = false; await new Promise((r) => setTimeout(r, 40));
-    const m = await openMap($('app'), p, { lang, goal, dark: isDark(), onBack: leave, onLang: (l) => { if (l !== lang) { lang = l; keep.set(l); draw(); } }, onReady: () => { bar.firstChild.style.width = '100%'; if (mine === ticket) cover(false); } });
+    const m = await openMap($('app'), p, { lang, goal, onBack: leave, onLang: (l) => { if (l !== lang) { lang = l; keep.set(l); draw(); } }, onReady: () => { bar.firstChild.style.width = '100%'; if (mine === ticket) cover(false); } });
     map = m; mapOf = p.id; if (mine !== ticket) { m.show(false); route(); return; } $('back').focus({ preventScroll: true });
   } catch (err) {
     console.warn('The map did not open:', err.message); if (mine !== ticket) return; map = mapOf = null; $('app').hidden = true; $('app').textContent = '';

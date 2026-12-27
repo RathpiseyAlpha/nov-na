@@ -522,6 +522,8 @@ export function createModel(canvas, data, { small = false, onView = () => {}, re
   let cityReal = false; const cityTint = () => M.cityLeaf.color.set(cityReal ? '#8fa574' : PAINT.cityLeaf).multiply(col(LIGHTS[light].tint));
   function setCity(realColours) { cityReal = realColours; cityGeo.setAttribute('color', cityReal ? realC : greyC); cityTint(); draw(); }
 
+  function setLabels(v) { root.letters.visible = v; draw(); }          // the letters on the roofs
+
   // ---- choosing a building, opening a floor
   let goal = null, hover = null, floor = null; const H = list.find((b) => b.id === 'H');
   const skin = (b) => b.parts.forEach((p) => { if (p.solidMesh) p.solidMesh.material = b === goal && !(b === H && floor !== null) ? M.goalSolid : b === hover ? M.hoverSolid : M.solid; });
@@ -595,7 +597,7 @@ export function createModel(canvas, data, { small = false, onView = () => {}, re
   }
   setLight('day');
   return {
-    list, H, views, replaceForecourt, setRoute, setLight, setCity, setGoal, setHover, setFloor, fly, resize, project, pick, draw, wake, still, onDraw: (f) => hooks.push(f), levelY, renderer,
+    list, H, views, replaceForecourt, setRoute, setLight, setCity, setLabels, setGoal, setHover, setFloor, fly, resize, project, pick, draw, wake, still, onDraw: (f) => hooks.push(f), levelY, renderer,
     zoom: (k) => { const v = now(); v.d = Math.max(controls.minDistance, Math.min(controls.maxDistance, v.d * k)); fly(v, 260); }, north: () => { const v = now(); v.az = -NORTH; fly(v, 500); }, look: now,
     walk: (on, end, speed = 26) => { walking = { d: 0, speed, az: at(0).dir - Math.PI / 2, on, end }; draw(); }, stop: () => { if (walking) { const f = walking.end; walking = null; f && f(false); } }, get walking() { return !!walking; }, info: () => renderer.info.render, controls,
   };
