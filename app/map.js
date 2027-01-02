@@ -85,7 +85,7 @@ if (model) {
     await ground; host.dataset.models = 'ready';
   }).catch((e) => console.warn('The simple models stay:', e.message));
 }
-const eye = () => view === 'walk' || view === 'drone', phone = () => innerWidth < 768, home = () => (trip.route ? model.views.route(nameRoom()) : model.views.campus());
+const eye = () => view === 'walk' || view === 'drone', phone = () => innerWidth < 768, home = () => (trip.route ? model.views.route(nameRoom()) : trip.here ? model.views.spot(dest.p) : model.views.campus());
 let area = { W: 1, H: 1, L: 0, B: 1, busy: [] };   // read once per layout, never while drawing
 function size() {
   const sheet = $('panel').offsetHeight; document.documentElement.style.setProperty('--sheet', sheet + 'px');
@@ -134,6 +134,7 @@ function placePins(az) {
 
 // ---- the route in words
 function makeSteps() {
+  if (trip.here) return [{ icon: 'pin', text: t.there(nameOf(dest)), end: true }];
   if (!trip.route) return [];
   const r5 = (m) => (m > 20 ? Math.round(m / 5) * 5 : Math.max(2, Math.round(m)));
   const list = paths.legs(trip.route, dest).filter((l, i, a) => l.m > 9 || i === a.length - 1 || i === 0).map((l, i) => ({ icon: i ? l.turn : 'straight', text: i && l.turn !== 'straight' ? t.turn(l.turn, l.near ? nameOf(l.near) : '', r5(l.m), l.through && nameOf(l.through)) : t.straight(r5(l.m), l.through && nameOf(l.through)), a: l.from, b: l.to }));
@@ -142,20 +143,21 @@ function makeSteps() {
 }
 function choose(o, { move = true } = {}) {
   model && model.stop(); dest = o; open = false; step = 0;
-  const start = spots.find((s) => s.id === from); trip = { route: paths.route(start.p, o), floor: null };
+  const start = spots.find((s) => s.id === from); trip = { route: o === start ? null : paths.route(start.p, o), here: o === start, floor: null };      // here: the person wants to go to where they start
   steps = makeSteps();
   if (model) {
     model.setFloor(null); model.setGoal(o.building || null); model.setRoute(trip.route ? trip.route.points : null, null);
   } else drawPlan();
   draw(); if (model && move) arrive();
 }
+const middle = () => [0, 1].map((i) => { const v = data.campus.map((q) => q[i]); return (Math.min(...v) + Math.max(...v)) / 2; });
 // a new destination, seen in the way the person is looking now
-function arrive() { const r = trip.route && trip.route.points; if (view === 'walk') { if (r) model.foot(); } else if (view === 'drone') { if (r) { let k = 1; while (k < r.length - 1 && Math.hypot(r[k][0] - r[0][0], r[k][1] - r[0][1]) < 12) k++; model.drone(r[0], r[k]); } } else if (view === 'spin') model.spin(true, dest && dest.building); else model.fly(home()); }
+function arrive() { const r = trip.route && trip.route.points; if (view === 'walk') { if (r) model.foot(); else if (trip.here) model.foot(dest.p, middle()); } else if (view === 'drone') { if (trip.here) model.drone(dest.p, middle()); else if (r) { let k = 1; while (k < r.length - 1 && Math.hypot(r[k][0] - r[0][0], r[k][1] - r[0][1]) < 12) k++; model.drone(r[0], r[k]); } } else if (view === 'spin') model.spin(true, dest && dest.building); else model.fly(home()); }
 function goStep(i) {
   model && model.stop(); step = Math.max(0, Math.min(steps.length - 1, i)); const s = steps[step];
   const mid = dest.building ? dest.building.letterAt || dest.building.p[0] : dest.p, old = steps[Math.max(0, step - 1)];
   if (model && eye()) { const a = s.a || old.b, b = s.b || mid; if (view === 'walk') model.foot(a, b); else model.drone(a, b); }
-  else if (model) { { if (view === 'spin') setView('map', false); model.wake(9); model.fly(s.a ? model.views.leg(s.a, s.b) : dest.building ? model.views.building(dest.building) : model.views.leg(steps[Math.max(0, step - 1)].a, dest.p)); } }
+  else if (model) { { if (view === 'spin') setView('map', false); model.wake(9); model.fly(trip.here ? home() : s.a ? model.views.leg(s.a, s.b) : dest.building ? model.views.building(dest.building) : model.views.leg(steps[Math.max(0, step - 1)].a, dest.p)); } }
   draw();
 }
 
@@ -176,9 +178,9 @@ function draw() {
     $('note').hidden = hit.length > 0; $('note').textContent = t.none;
   } else if (dest) {
     const r = trip.route;
-    $('time').textContent = r ? `${Math.max(1, Math.round(r.metres / 75))} ${t.min}` : '–'; $('dist').textContent = r ? `${r.metres} ${t.m}${dest.sub && lang === 'en' ? ', ' + dest.sub : ''}` : '';
+    $('time').textContent = r ? `${Math.max(1, Math.round(r.metres / 75))} ${t.min}` : trip.here ? '' : '–'; $('dist').textContent = r ? `${r.metres} ${t.m}${dest.sub && lang === 'en' ? ', ' + dest.sub : ''}` : trip.here && lang === 'en' && dest.sub || '';
     $('steps').innerHTML = steps.map((s, i) => `<li class="${i === step ? 'on' : ''}"><button type="button" data-s="${i}" ${i === step ? 'aria-current="step"' : ''}><i>${icon(s.icon)}</i><span>${esc(s.text)}</span></button></li>`).join('');
-    $('trouble').hidden = !!r; $('trouble').textContent = t.noway; $('acts').hidden = !r || !model; $('prev').disabled = step === 0; $('next').disabled = step >= steps.length - 1; $('prev').setAttribute('aria-label', t.prev); $('next').setAttribute('aria-label', t.next);
+    $('trouble').hidden = !!r || trip.here; $('trouble').textContent = t.noway; $('acts').hidden = !r || !model; $('prev').disabled = step === 0; $('next').disabled = step >= steps.length - 1; $('prev').setAttribute('aria-label', t.prev); $('next').setAttribute('aria-label', t.next);
     $('walk').innerHTML = model && model.walking ? icon('stop') + esc(t.stop) : icon('play') + esc(t.walk); $('whole').innerHTML = icon('whole') + esc(t.whole);
   }
   $('fromLabel').textContent = t.from; $('from').innerHTML = spots.filter((s) => s.kind === 'gate').map((s) => `<option value="${s.id}" ${s.id === from ? 'selected' : ''}>${esc(nameOf(s))}</option>`).join('');
@@ -251,7 +253,7 @@ function setView(v, move = true) {      // move: false when the caller moves the
   if (v === view || !model) return; const was = view, here = model.look(); model.stop(); view = v; host.dataset.view = v; hands.clear(); steer(); model.setHover(null); $('tip').hidden = true; $('map').classList.remove('on'); if (was === 'spin') model.spin(false); draw();
   clearTimeout(telling); $('tell').hidden = v === 'map' || !move; if (!$('tell').hidden) { $('tell').textContent = t.how[v][matchMedia('(pointer: coarse)').matches ? 1 : 0]; telling = setTimeout(() => { $('tell').hidden = true; }, 7000); }
   if (!move) return; const c = [here.target.x, -here.target.z], ahead = ([x, y]) => [x - Math.sin(here.az) * 10, y + Math.cos(here.az) * 10];
-  if (v === 'walk') { if (was === 'drone') { const p = model.at(); model.foot(p, ahead(p)); } else if (trip.route) model.foot(); else if (here.d < 300) model.foot(c, ahead(c)); else { const xs = data.campus.map((q) => q[0]), ys = data.campus.map((q) => q[1]); model.foot(spots.find((s) => s.id === from).p, [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2]); } }      // from close by you come down where you are looking, otherwise you start at the entrance
+  if (v === 'walk') { if (was === 'drone') { const p = model.at(); model.foot(p, ahead(p)); } else if (trip.route) model.foot(); else if (here.d < 300) model.foot(c, ahead(c)); else model.foot(spots.find((s) => s.id === from).p, middle()); }      // from close by you come down where you are looking, otherwise you start at the entrance
   else if (v === 'drone') model.drone(); else if (v === 'spin') model.spin(true, dest && dest.building); else if (was !== 'spin') model.land();
 }
 // the stick, the arrows and the keys all steer the same thing. Keys are read by their place on the keyboard, so they work with a Khmer layout too

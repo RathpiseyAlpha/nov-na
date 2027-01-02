@@ -556,6 +556,7 @@ export function createModel(canvas, data, { small = false, onView = () => {}, re
       let a = 1e9, b = -1e9, e2 = 1e9, f2 = -1e9; for (const p of pts) { const v = p.clone().sub(c), z = d - v.dot(dir), X = v.dot(right) / z, Y = v.dot(top) / z; a = Math.min(a, X); b = Math.max(b, X); e2 = Math.min(e2, Y); f2 = Math.max(f2, Y); } c.addScaledVector(right, ((a + b) / 2) * d).addScaledVector(top, ((e2 + f2) / 2) * d); }
     return { target: c.addScaledVector(top, (above / h) * ty * d).addScaledVector(right, (beside / h) * ty * d), d, az, tilt: Math.max(.001, tilt) };
   }
+  const onGround = (v) => { const s = v.target.y / Math.cos(v.tilt); v.target.addScaledVector(dirOf(v.az, v.tilt), -s); v.d += s; return v; };      // the same picture, turning around a point on the ground: stay() would move any other point there, and the picture with it
   // where a point (metres, height) will be on the screen once the camera stands at view v
   function seenFrom(v, q, z) {
     const dir = dirOf(v.az, v.tilt), right = new V().crossVectors(new V(0, 1, 0), dir).normalize(), top = new V().crossVectors(dir, right), p = new V(q[0], z, -q[1]).sub(v.target), k = h / 2 / Math.tan((FOV * Math.PI) / 360) / (v.d - p.dot(dir));
@@ -572,7 +573,6 @@ export function createModel(canvas, data, { small = false, onView = () => {}, re
     building: (b) => frame([...corners(b.p, b.height + 5), ...(points ? [new V(points[points.length - 1][0], 0, -points[points.length - 1][1])] : [])], upright() ? .9 : -.42, .95, 1.5), floor: (f) => frame(corners([[ROOMS.x0 - 1, 42], [ROOMS.x1 + 1, 57]], levelY(f)).map((v) => v.setY(levelY(f))), upright() ? 1.25 : -.16, upright() ? .5 : .66, 1.12),
     // name: { p, z, fits(x, y) } of the destination's label. If a button would cover it, the view leaves just enough room above or beside the route
     route: (name) => {
-      const onGround = (v) => { const s = v.target.y / Math.cos(v.tilt); v.target.addScaledVector(dirOf(v.az, v.tilt), -s); v.d += s; return v; };      // the same picture, turning around a point on the ground: stay() would move any other point there, and the picture with it
       const clear = (...f) => { const v = onGround(frame(...f)); if (name) for (let n = 0; n < 160; n += 8) for (const room of n ? [[n, 0], [0, n], [n, n]] : [[0, 0]]) { const u = n ? onGround(frame(...f, ...room)) : v; if (u.d < v.d * 1.35 && name.fits(...seenFrom(u, name.p, name.z))) return u; } return v; };      // never so far away that the route gets hard to read
       // A's long west wing would shrink the short entrance walk to a few pixels.
       if (goal?.id === 'A' && Math.abs(points[0][0]) < 2 && points[0][1] < -65) {
@@ -580,6 +580,7 @@ export function createModel(canvas, data, { small = false, onView = () => {}, re
       }
       return clear([...points.map((q) => new V(q[0], 0, -q[1])), ...(goal ? corners(goal.p, goal.height) : [])], upright() ? 1.36 : .16, upright() ? .6 : .82, 1.16);
     },
+    spot: (p) => onGround(frame(corners([[p[0] - 30, p[1] - 30], [p[0] + 30, p[1] + 30]], 4), upright() ? 1.36 : .16, upright() ? .6 : .82)),      // one place from close by, when there is nowhere to walk
     leg: (a, b) => { const m = Math.atan2(b[1] - a[1], b[0] - a[0]); return frame([a, b, [(a[0] + b[0]) / 2 + 12, (a[1] + b[1]) / 2], [(a[0] + b[0]) / 2 - 12, (a[1] + b[1]) / 2]].map((q) => new V(q[0], 0, -q[1])), m - Math.PI / 2, .84, 1.45); },
   };
 
