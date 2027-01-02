@@ -548,13 +548,18 @@ export function createModel(canvas, data, { small = false, onView = () => {}, re
   // ---- camera
   let w = 1, h = 1, pad = { l: 0, r: 0, t: 0, b: 0 }, tween = null;
   const dirOf = (az, tilt) => new V(Math.sin(tilt) * Math.sin(az), Math.cos(tilt), Math.sin(tilt) * Math.cos(az));
-  function frame(pts, az, tilt, margin = 1.06) {   // the closest view from this angle that shows every point in the free part of the screen
-    const ty = Math.tan((FOV * Math.PI) / 360), fw = Math.max(.2, (w - pad.l - pad.r) / w), fh = Math.max(.2, (h - pad.t - pad.b) / h), dir = dirOf(az, Math.max(.001, tilt));
+  function frame(pts, az, tilt, margin = 1.06, above = 0, beside = 0) {   // the closest view from this angle that shows every point in the free part of the screen, with so many pixels left empty at the top and on the right
+    const ty = Math.tan((FOV * Math.PI) / 360), fw = Math.max(.2, (w - pad.l - pad.r - beside) / w), fh = Math.max(.2, (h - pad.t - pad.b - above) / h), dir = dirOf(az, Math.max(.001, tilt));
     const up = new V(0, 1, 0), right = new V().crossVectors(up, dir).normalize(), top = new V().crossVectors(dir, right), c = new V(); pts.forEach((p) => c.add(p)); c.divideScalar(pts.length);
     let d = 100;
     for (let k = 0; k < 14; k++) { d = 0; for (const p of pts) { const v = p.clone().sub(c), z = v.dot(dir); d = Math.max(d, (Math.abs(v.dot(right)) * margin) / (ty * camera.aspect * fw) + z, (Math.abs(v.dot(top)) * margin) / (ty * fh) + z); }
       let a = 1e9, b = -1e9, e2 = 1e9, f2 = -1e9; for (const p of pts) { const v = p.clone().sub(c), z = d - v.dot(dir), X = v.dot(right) / z, Y = v.dot(top) / z; a = Math.min(a, X); b = Math.max(b, X); e2 = Math.min(e2, Y); f2 = Math.max(f2, Y); } c.addScaledVector(right, ((a + b) / 2) * d).addScaledVector(top, ((e2 + f2) / 2) * d); }
-    return { target: c, d, az, tilt: Math.max(.001, tilt) };
+    return { target: c.addScaledVector(top, (above / h) * ty * d).addScaledVector(right, (beside / h) * ty * d), d, az, tilt: Math.max(.001, tilt) };
+  }
+  // where a point (metres, height) will be on the screen once the camera stands at view v
+  function seenFrom(v, q, z) {
+    const dir = dirOf(v.az, v.tilt), right = new V().crossVectors(new V(0, 1, 0), dir).normalize(), top = new V().crossVectors(dir, right), p = new V(q[0], z, -q[1]).sub(v.target), k = h / 2 / Math.tan((FOV * Math.PI) / 360) / (v.d - p.dot(dir));
+    return [(w + pad.l - pad.r) / 2 + p.dot(right) * k, (h + pad.t - pad.b) / 2 - p.dot(top) * k];
   }
   const now = () => { const o = camera.position.clone().sub(controls.target), d = o.length(); return { target: controls.target.clone(), d, az: Math.atan2(o.x, o.z), tilt: Math.acos(Math.min(1, o.y / d)) }; };
   const place = (v) => { controls.target.copy(v.target); camera.position.copy(v.target).addScaledVector(dirOf(v.az, v.tilt), v.d); camera.lookAt(v.target); };
@@ -565,12 +570,15 @@ export function createModel(canvas, data, { small = false, onView = () => {}, re
   const views = {
     campus: () => frame(corners([[-197, -92], [187, 97]], 8), upright() ? 1.36 : .2, upright() ? .62 : .86, 1.02), top: () => frame(corners([[-197, -97], [187, 97]]), upright() ? Math.PI / 2 : 0, .001, 1.03),
     building: (b) => frame([...corners(b.p, b.height + 5), ...(points ? [new V(points[points.length - 1][0], 0, -points[points.length - 1][1])] : [])], upright() ? .9 : -.42, .95, 1.5), floor: (f) => frame(corners([[ROOMS.x0 - 1, 42], [ROOMS.x1 + 1, 57]], levelY(f)).map((v) => v.setY(levelY(f))), upright() ? 1.25 : -.16, upright() ? .5 : .66, 1.12),
-    route: () => {
+    // name: { p, z, fits(x, y) } of the destination's label. If a button would cover it, the view leaves just enough room above or beside the route
+    route: (name) => {
+      const onGround = (v) => { const s = v.target.y / Math.cos(v.tilt); v.target.addScaledVector(dirOf(v.az, v.tilt), -s); v.d += s; return v; };      // the same picture, turning around a point on the ground: stay() would move any other point there, and the picture with it
+      const clear = (...f) => { const v = onGround(frame(...f)); if (name) for (let n = 0; n < 160; n += 8) for (const room of n ? [[n, 0], [0, n], [n, n]] : [[0, 0]]) { const u = n ? onGround(frame(...f, ...room)) : v; if (u.d < v.d * 1.35 && name.fits(...seenFrom(u, name.p, name.z))) return u; } return v; };      // never so far away that the route gets hard to read
       // A's long west wing would shrink the short entrance walk to a few pixels.
       if (goal?.id === 'A' && Math.abs(points[0][0]) < 2 && points[0][1] < -65) {
-        return frame([...corners([[-17, -9], [20, 6]], 20), ...corners([[-12, -72], [15, -35]], 6)], .04, .84, 1.17);
+        return clear([...corners([[-17, -9], [20, 6]], 20), ...corners([[-12, -72], [15, -35]], 6)], .04, .84, 1.17);
       }
-      return frame([...points.map((q) => new V(q[0], 0, -q[1])), ...(goal ? corners(goal.p, goal.height) : [])], upright() ? 1.36 : .16, upright() ? .6 : .82, 1.16);
+      return clear([...points.map((q) => new V(q[0], 0, -q[1])), ...(goal ? corners(goal.p, goal.height) : [])], upright() ? 1.36 : .16, upright() ? .6 : .82, 1.16);
     },
     leg: (a, b) => { const m = Math.atan2(b[1] - a[1], b[0] - a[0]); return frame([a, b, [(a[0] + b[0]) / 2 + 12, (a[1] + b[1]) / 2], [(a[0] + b[0]) / 2 - 12, (a[1] + b[1]) / 2]].map((q) => new V(q[0], 0, -q[1])), m - Math.PI / 2, .84, 1.45); },
   };

@@ -85,7 +85,7 @@ if (model) {
     await ground; host.dataset.models = 'ready';
   }).catch((e) => console.warn('The simple models stay:', e.message));
 }
-const eye = () => view === 'walk' || view === 'drone', phone = () => innerWidth < 768, home = () => (trip.route ? model.views.route() : model.views.campus());
+const eye = () => view === 'walk' || view === 'drone', phone = () => innerWidth < 768, home = () => (trip.route ? model.views.route(nameRoom()) : model.views.campus());
 let area = { W: 1, H: 1, L: 0, B: 1, busy: [] };   // read once per layout, never while drawing
 function size() {
   const sheet = $('panel').offsetHeight; document.documentElement.style.setProperty('--sheet', sheet + 'px');
@@ -111,13 +111,19 @@ function buildPins() {
   pins.sort((a, b) => a.rank - b.rank); for (const p of pins) { p.w = p.el.offsetWidth; p.h = p.el.offsetHeight; }
 }
 const nearWall = ([x, y], w) => { let best = null, bd = 1e9, hit = false; w.forEach(([ax, ay], i) => { const [bx, by] = w[(i + 1) % w.length], L = (bx - ax) ** 2 + (by - ay) ** 2 || 1, k = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / L)), q = [ax + (bx - ax) * k, ay + (by - ay) * k], d = Math.hypot(q[0] - x, q[1] - y); if (d < bd) { bd = d; best = q; } if ((ay > y) !== (by > y) && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) hit = !hit; }); return hit ? null : best; };      // the closest point of a building; nothing when you stand under it
+const over = (b, q) => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1];
+// the label of the destination, for the view of the whole route: does it fit with its tip at this point of the screen?
+function nameRoom() {
+  const g = labels && pins.find((p) => p.goal); if (!g) return null;
+  const { W, L, B } = area; return { p: g.p, z: g.z, fits: (x, y) => { const l = Math.max(L + 8, Math.min(W - g.w - 8, x - g.w / 2)), b = [l - 6, y - g.h - 6, l + g.w + 6, y + 6]; return x > L && x < W && b[1] > 4 && b[3] < B && !area.busy.some((q) => over(b, q)); } };
+}
 function placePins(az) {
   const { W, L, B } = area, put = [...area.busy];
   const me = eye() ? model.at() : null;
   for (const p of pins) {
     let far = false; if (me) { if (p.wall) p.p = nearWall(me, p.wall); far = !p.goal && (!p.p || Math.hypot(p.p[0] - me[0], p.p[1] - me[1]) > (view === 'walk' ? 70 : 260)); if (far) { p.box = null; p.el.style.visibility = 'hidden'; continue; } }      // from the ground only what is near: walls hide the rest
     const s = model.project(p.p[0], p.p[1], p.z), can = labels && s.ok && !model.walking, y = Math.round(s.y - (p.goal ? p.h : p.h / 2)), mid = p.goal || p.room;
-    let x = 0, box = null; const fits = (left) => { x = Math.round(left); box = [x - 3, y - 3, x + p.w + 3, y + p.h + 3]; return box[2] < W - 4 && box[0] > L && box[1] > 4 && box[3] < B && !put.some((q) => box[0] < q[2] && box[2] > q[0] && box[1] < q[3] && box[3] > q[1]); };
+    let x = 0, box = null; const fits = (left) => { x = Math.round(left); box = [x - 3, y - 3, x + p.w + 3, y + p.h + 3]; return box[2] < W - 4 && box[0] > L && box[1] > 4 && box[3] < B && !put.some((q) => over(box, q)); };
     const left = s.x - (mid ? p.w / 2 : 14), kept = p.goal && s.x > L && s.x < W ? Math.max(L + 8, Math.min(W - p.w - 8, left)) : left;      // the name of the destination slides in from the edge instead of vanishing
     let ok = can && fits(kept), flip = false;
     if (!ok && can && !mid && p.w > 40) ok = flip = fits(s.x - p.w + 14);   // no room on the right: the name goes on the left
@@ -206,7 +212,7 @@ const setLang = (l) => { lang = l; t = T[lang]; steps = makeSteps(); if ($('tell
 $('lang').onclick = () => { setLang(lang === 'en' ? 'km' : 'en'); onLang(lang); };
 $('back').onclick = () => onBack();
 if (model) {
-  $('whole').onclick = () => { model.stop(); setView('map', false); model.wake(9); model.fly(model.views.route()); };
+  $('whole').onclick = () => { model.stop(); setView('map', false); model.wake(9); model.fly(home()); };
   $('walk').onclick = () => {
     if (model.walking) { model.stop(); return; }
     if (REDUCED) { goStep(step >= steps.length - 1 ? 0 : step + 1); return; }
