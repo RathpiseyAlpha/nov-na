@@ -109,8 +109,8 @@ function storey(solid, glass, lit, p, f, o) {
     }
   }
 }
-function gable(solid, [x0, y0, x1, y1], h, rise, color, { over = .6, ribs = 2.4, across = false } = {}) {
-  // a low two-sided metal roof with standing seams; `across` turns the ridge to run north to south
+function gable(solid, [x0, y0, x1, y1], h, rise, color, { over = .6, ribs = 2.4, across = false, under = false } = {}) {
+  // a low two-sided metal roof with standing seams; `across` turns the ridge to run north to south; `under` adds the side seen by people who walk below
   const flip = across ? ([x, y, z]) => [-z, y, -x] : (q) => q;
   let [a0, b0, a1, b1] = across ? [y0, x0, y1, x1] : [x0, y0, x1, y1];
   a0 -= over; a1 += over; b0 -= over; b1 += over;
@@ -118,6 +118,7 @@ function gable(solid, [x0, y0, x1, y1], h, rise, color, { over = .6, ribs = 2.4,
   const Q = (...v) => { const pts = across ? v.slice(0, 4).map(([a, b, y]) => [b, y, -a]).reverse() : v.slice(0, 4).map(([a, b, y]) => [a, y, -b]); solid.quad(...pts, v[4], v[5]); };
   Q([a0, b0, h], [a1, b0, h], [a1, m, h + rise], [a0, m, h + rise], color);
   Q([a0, m, h + rise], [a1, m, h + rise], [a1, b1, h], [a0, b1, h], color, [.96, .96, .96, .96]);
+  if (under) { const k = .05, s = [.78, .78, .7, .7]; Q([a0, m, h + rise - k], [a1, m, h + rise - k], [a1, b0, h - k], [a0, b0, h - k], C.steel, s); Q([a0, b1, h - k], [a1, b1, h - k], [a1, m, h + rise - k], [a0, m, h + rise - k], C.steel, s); }
   const T = (a, s) => { const p = [[a, b0, h], [a, b1, h], [a, m, h + rise]].map(([u, v, y]) => (across ? [v, y, -u] : [u, y, -v])); solid.tri(...((s > 0) !== across ? p : p.reverse()), C.trim); };
   T(a1, 1); T(a0, -1);
   Q([a0, b0, h - .3], [a1, b0, h - .3], [a1, b0, h], [a0, b0, h], C.trim); Q([a1, b1, h - .3], [a0, b1, h - .3], [a0, b1, h], [a1, b1, h], C.trim);
@@ -138,6 +139,62 @@ function barrel(solid, [x0, y0, x1, y1], h, rise, color, over = .9) {
     solid.quad([b, h - .4, -ya], [b, h - .4, -yb], [b, hb, -yb], [b, ha, -ya], C.trim); solid.quad([a, h - .4, -yb], [a, h - .4, -ya], [a, ha, -ya], [a, hb, -yb], C.trim);
   }
   for (const s of [-1, 1]) { const y = m + s * half; const q = [[a, h - .4, -y], [b, h - .4, -y], [b, h, -y], [a, h, -y]]; solid.quad(...(s < 0 ? q : q.reverse()), C.trim); }
+}
+
+// ---------------------------------------------------------------- the two cafés in the garden, drawn after photos (sizes in buildings/README.md)
+const CAFE = Object.fromEntries(Object.entries({ slat: '#a23a35', slatDark: '#7c2a28', maroon: '#5f2525', soffit: '#2f2a28', deck: '#a5765c', counter: '#4b352c', stool: '#dca53c', green: '#7fb39a', joint: '#5d8c77', cream: '#ddd7c8', sheet: '#ccd2d4', sheetDark: '#aeb6b9', iron: '#2c2f31', wood: '#7b543b', foot: '#cbc3b3', tile: '#96928c', brick: '#a5503a', soil: '#6f5c48', bush: '#5d7d43', bushLight: '#769752', blue: '#3e61ad', pale: '#eef1f6', table: '#5b4130' }).map(([k, v]) => [k, col(v)]));
+function umbrella(solid, x, y, turn) {
+  // eight cloth fields, blue and white in turn, over a table with two benches
+  const at = (i, r, h) => { const t = turn + (i / 8) * 2 * Math.PI; return [x + r * Math.cos(t), h, -(y + r * Math.sin(t))]; }, top = [x, 2.62, -y];
+  for (let i = 0; i < 8; i++) {
+    const c = i % 2 ? CAFE.blue : CAFE.pale, a = at(i, .7, 2.46), b = at(i + 1, .7, 2.46), d = at(i + 1, 1.25, 2.1), e = at(i, 1.25, 2.1), d2 = at(i + 1, 1.25, 1.95), e2 = at(i, 1.25, 1.95);
+    solid.tri(a, b, top, c); solid.quad(e, d, b, a, c); solid.quad(e2, d2, d, e, c, [.9, .9, .95, .95]);
+    solid.tri(top, b, a, c, [.72, .72, .72]); solid.quad(a, b, d, e, c, [.72, .72, .8, .8]); solid.quad(e, d, d2, e2, c, [.8, .8, .8, .8]);
+  }
+  solid.box(x, y, 0, 2.55, .06, .06, 0, C.trim);
+  const c = Math.cos(turn), s = Math.sin(turn), put = (u, v, y0, y1, w, d) => solid.box(x + u * c - v * s, y + u * s + v * c, y0, y1, w, d, turn, CAFE.table);
+  put(0, 0, .68, .75, 1.6, .7); for (const v of [-.72, .72]) put(0, v, .4, .46, 1.6, .3); for (const u of [-.65, .65]) { put(u, 0, 0, .68, .08, .6); for (const v of [-.72, .72]) put(u, v, 0, .4, .07, .26); }
+}
+function bush(solid, x, y, r, h, c) {
+  const rings = [[.45, 0], [1, .3], [.9, .66], [.45, .93]], at = (i, [q, z]) => { const t = (i / 7) * 2 * Math.PI + z * 2; return [x + q * r * Math.cos(t), z * h, -(y + q * r * Math.sin(t))]; };
+  for (let k = 0; k < 3; k++) for (let i = 0; i < 7; i++) solid.quad(at(i, rings[k]), at(i + 1, rings[k]), at(i + 1, rings[k + 1]), at(i, rings[k + 1]), c, [.7 + k * .1, .7 + k * .1, .8 + k * .1, .8 + k * .1]);
+  for (let i = 0; i < 7; i++) solid.tri(at(i, rings[3]), at(i + 1, rings[3]), [x, h, -y], c);
+}
+function natur(m, p, [x0, y0, x1, y1]) {
+  // a low flat roof with a sloping skirt of red slats; the counter is open to the east, the rest is behind glass
+  const room = rect(x0 + 1, y0 + 1, x1 - 3.2, y1 - 1), E = 2.6, T = 3.4, n = 8;
+  m.solid.prism(inset(p, .25), 0, .25, CAFE.deck); m.glass.prism(room, .25, E, C.glass, { top: false }); m.lit.prism(inset(room, -.03), .5, E - .1, col('#ffd9a0'), { top: false });
+  m.solid.prism(rect(x0 + .9, y0 + 3.4, x0 + 4.4, y1 - .9), .25, E, CAFE.cream); m.solid.prism(inset(room, -.05), .25, .8, CAFE.maroon);      // the kitchen at the back and the foot of the glass
+  m.solid.prism(rect(x1 - 2.3, y0 + 3, x1 - 1.6, y1 - 2), .25, 1.3, CAFE.counter, { top: CAFE.table });
+  for (let y = y0 + 3.5; y < y1 - 2.2; y += 1.1) { m.solid.box(x1 - 1.05, y, .95, 1.02, .36, .36, 0, CAFE.stool); for (const s of [-.13, .13]) for (const t of [-.13, .13]) m.solid.box(x1 - 1.05 + s, y + t, .25, .95, .05, .05, 0, CAFE.stool); }
+  const posts = (a, b, k) => Array.from({ length: k + 1 }, (_, i) => a + ((b - a) * i) / k);
+  for (const x of posts(x0 + .8, x1 - .8, 4)) for (const y of [y0 + .8, y1 - .8]) m.solid.box(x, y, 0, E, .14, .14, 0, CAFE.maroon);
+  for (const y of posts(y0 + .8, y1 - .8, 5).slice(1, -1)) for (const x of [x0 + .8, x1 - .8]) m.solid.box(x, y, 0, E, .14, .14, 0, CAFE.maroon);
+  for (let k = 0; k < n; k++) { const a = inset(p, (k / n) * .9), b = inset(p, ((k + 1) / n) * .9), za = E + ((T - E) * k) / n, zb = E + ((T - E) * (k + 1)) / n; for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; m.solid.quad([a[i][0], za, -a[i][1]], [a[j][0], za, -a[j][1]], [b[j][0], zb, -b[j][1]], [b[i][0], zb, -b[i][1]], k % 2 ? CAFE.slat : CAFE.slatDark); } }
+  m.solid.prism(inset(p, .9), T - .1, T, C.grey); m.solid.prism(p, E - .06, E, CAFE.soffit, { bottom: true });
+  return T;
+}
+function pavilion(m, p, [x0, y0, x1, y1]) {
+  // cream panels and dark glass under a green band; a corrugated canopy on posts along the south and the east side, a tiled terrace with a brick edge, and a planted bed
+  const F = .15, G = 2.7, T = 3.7, out = 2.2, low = 2.22, A = 2.7, bx = [x0, x1 + .5, x1 + 3.1];
+  m.solid.prism(rect(x0 - .15, y0 - A - .15, bx[1] + .15, y0 + .1), 0, F - .03, CAFE.brick); m.solid.prism(rect(x0, y0 - A, bx[1], y0 + .1), 0, F, CAFE.tile);
+  m.solid.prism(rect(bx[1] + .15, y0 - A + .9, bx[2], y1), 0, .2, CAFE.brick); m.solid.prism(rect(bx[1] + .3, y0 - A + 1.05, bx[2] - .15, y1 - .15), .05, .22, CAFE.soil);
+  m.glass.prism(inset(p, .08), 0, G, C.glass, { top: false }); m.lit.prism(inset(p, .05), F + .1, G - .1, col('#ffd9a0'), { top: false });
+  const bays = [[0, .43], [2, 3.05], [4.6, 5.7], [7.2, 9]], wall = (a, b, c, d) => m.solid.prism(rect(a, b, c, d), 0, G, CAFE.cream);
+  for (const [a, b] of bays) { if (x1 - a > x0 + .2) wall(Math.max(x0, x1 - b), y0, x1 - a, y0 + .12); if (y0 + a < y1 - .2) wall(x1 - .12, y0 + a, x1, Math.min(y1, y0 + b)); }
+  wall(x0, y0, x0 + .12, y1); wall(x0, y1 - .12, x1, y1);
+  m.solid.ring(p, inset(p, .14), G - .05, T, CAFE.green); m.solid.prism(inset(p, .14), T - .5, T - .4, C.steel);
+  for (let x = x1 - .43; x > x0 + .1; x -= 1.17) for (const y of [y0 - .008, y1 + .008]) m.solid.box(x, y, G, T, .035, .02, 0, CAFE.joint);
+  for (let y = y0 + .43; y < y1 - .1; y += 1.17) for (const x of [x0 - .008, x1 + .008]) m.solid.box(x, y, G, T, .02, .035, 0, CAFE.joint);
+  // the canopy: both sides meet on a slanting line at the corner; f turns a point of the south side into one of the east side
+  const sheet = (len, f, turned) => { const q = .3, N = Math.round((len + out) / q); for (let i = 0; i < N; i++) { const a = -len + ((len + out) * i) / N, b = -len + ((len + out) * (i + 1)) / N, t = (u) => { const d = Math.max(0, u); return f(u, d, G - ((G - low) * d) / out); }, e = (u) => f(u, out, low), c = i % 2 ? CAFE.sheet : CAFE.sheetDark, Q = turned ? [e(b), e(a), t(a), t(b)] : [e(a), e(b), t(b), t(a)]; m.solid.quad(...Q, c); m.solid.quad(...[...Q].reverse().map(([x, y, z]) => [x, y - .03, z]), C.steel, [.7, .7, .7, .7]); } };
+  sheet(x1 - x0, (u, d, z) => [x1 + u, z, -(y0 - d)]); sheet(y1 - y0, (u, d, z) => [x1 + d, z, -(y0 - u)], true);
+  m.solid.prism(rect(x0, y0 - 2, x1 + 2, y0 - 1.9), low - .1, low + .02, CAFE.iron, { bottom: true }); m.solid.prism(rect(x1 + 1.9, y0 - 2, x1 + 2, y1), low - .1, low + .02, CAFE.iron, { bottom: true });
+  const post = (x, y) => { m.solid.box(x, y, 0, low, .11, .11, 0, CAFE.iron); m.solid.box(x, y, 0, 1.1, .16, .16, 0, CAFE.wood); m.solid.box(x, y, 0, F + .1, .36, .36, 0, CAFE.foot); };
+  for (let x = x1 + .1; x > x0; x -= 2.85) post(x, y0 - 1.95); for (let y = y0 + 1.6; y < y1; y += 2.85) post(x1 + 1.95, y);
+  for (const x of [x1 - 1.1, x1 - 2.9, x1 - 4.7]) { m.solid.box(x, y0 - 1, .7, .75, .75, .75, 0, CAFE.iron); m.solid.box(x, y0 - 1, F, .7, .08, .08, 0, CAFE.iron); for (const [u, v] of [[-.62, 0], [.62, 0], [0, -.62], [0, .62]]) { m.solid.box(x + u, y0 - 1 + v, .42, .46, .4, .4, 0, CAFE.iron); m.solid.box(x + u * 1.28, y0 - 1 + v * 1.28, .46, .88, u ? .04 : .38, u ? .38 : .04, 0, CAFE.iron); for (const [s, t] of [[-.16, -.16], [.16, -.16], [.16, .16], [-.16, .16]]) m.solid.box(x + u + s, y0 - 1 + v + t, F, .42, .03, .03, 0, CAFE.iron); } }
+  [[1.95, -1, .45, 3.4], [1, -.9, .6, 1.8], [1.95, .3, .45, 2.8], [.9, .6, .65, 1.9], [1.5, 1.9, .7, 1.7], [1.2, 3.3, .75, 1.3], [1.5, 4.7, .8, 1.5], [1.1, 6.2, .75, 1.2]].forEach(([u, v, r, h], i) => bush(m.solid, bx[1] + .3 + u, y0 + v, r, h, i % 2 ? CAFE.bushLight : CAFE.bush));
+  return T;
 }
 
 const KIT = { step: 4.1, pier: .55, sill: 1.05, lintel: 0 };
@@ -223,8 +280,11 @@ function makeBuilding(b) {
     if (food) { m.solid.prism(inset(p, 2.2), 0, 1.1, C.wall); m.glass.prism(inset(p, 2.4), 1.1, h - .2, C.glass, { top: false }); m.lit.prism(inset(p, 2.36), 1.2, h - .5, col('#ffd9a0'), { top: false }); }
     const across = d > w, n = Math.max(2, Math.round((across ? d : w) / 5));
     for (let i = 0; i <= n; i++) for (const s of [0, 1]) { const t = i / n, x = across ? bb[0] + .4 + s * (w - .8) : bb[0] + .3 + t * (w - .6), y = across ? bb[1] + .3 + t * (d - .6) : bb[1] + .4 + s * (d - .8); m.solid.box(x, y, 0, h, .28, .28, 0, C.trim); }
-    gable(m.solid, bb, h, food ? 1.6 : .7, roofColor, { over: .5, ribs: food ? 2 : 3, across });
+    gable(m.solid, bb, h, food ? 1.6 : .7, roofColor, { over: b.over ?? .5, ribs: food ? 2 : 3, across, under: !food });
     if (food) letterAt = [(bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2, h + 1.8]; b.height = h + 1.6;
+  } else if (b.style === 'natur' || b.style === 'pavilion') {
+    const m = part(); b.height = (b.style === 'natur' ? natur : pavilion)(m, p, bb); letterAt = [(bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2, b.height];
+    (b.umbrellas || []).forEach(([x, y], i) => umbrella(m.solid, x, y, i * .9));
   } else if (b.style === 'shed') {
     const m = part(); m.solid.prism(p, 0, levelY(b.floors), C.wall); gable(m.solid, bb, levelY(b.floors), 1.1, roofColor, { over: .4 }); b.height = levelY(b.floors) + 1;
   } else if (b.style === 'bridge') {
@@ -415,6 +475,10 @@ export function createModel(canvas, data, { small = false, onView = () => {}, re
     }
     root.buildings.add(b.group);
     for (const p of [b.p, b.p2].filter(Boolean)) blocks.prism(ccw(p), b.style === 'bridge' ? 4 : 0, b.height, C.trim);
+    if (b.sign) {      // a name on the edge of the roof, as in the photos; it faces east
+      const [x, y, z, t] = b.sign, cv = document.createElement('canvas'); cv.width = 512; cv.height = 160; const g = cv.getContext('2d'); g.textAlign = 'center'; g.fillStyle = '#e9c46a'; g.font = '700 104px Georgia, serif'; g.fillText(t[0], 256, 92); g.fillStyle = '#ffffff'; g.font = '600 46px system-ui, sans-serif'; g.fillText(t[1], 256, 146);
+      const T = new THREE.CanvasTexture(cv); T.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Mesh(new THREE.PlaneGeometry(2.56, .8).rotateX(-.3).rotateY(Math.PI / 2), new THREE.MeshBasicMaterial({ map: T, transparent: true, depthWrite: false })); s.position.set(x, z, -y); s.renderOrder = 3; b.group.add(s);
+    }
     if (b.letterAt && b.name) {
       const cv = document.createElement('canvas'); cv.width = cv.height = 256; const g = cv.getContext('2d'); g.font = '700 215px "Kantumruy Pro", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; const t = b.letter || b.id, mt = g.measureText(t); g.fillStyle = '#ffffff'; g.fillText(t, 128, 128 + (mt.actualBoundingBoxAscent - mt.actualBoundingBoxDescent) / 2);
       const q = bounds(b.p), s = Math.min(13, Math.max(8.5, Math.min(q[2] - q[0], q[3] - q[1]) * .86)), T = new THREE.CanvasTexture(cv); T.colorSpace = THREE.SRGBColorSpace; T.anisotropy = 8;
@@ -534,7 +598,7 @@ export function createModel(canvas, data, { small = false, onView = () => {}, re
 
   // ---- choosing a building, opening a floor
   let goal = null, hover = null, floor = null; const H = list.find((b) => b.id === 'H');
-  const skin = (b) => b.parts.forEach((p) => { if (p.solidMesh) p.solidMesh.material = b === goal && !(b === H && floor !== null) ? M.goalSolid : b === hover ? M.hoverSolid : M.solid; });
+  const skin = (b) => b.parts.forEach((p) => { if (p.solidMesh) p.solidMesh.material = b === goal && !['natur', 'pavilion'].includes(b.style) && !(b === H && floor !== null) ? M.goalSolid : b === hover ? M.hoverSolid : M.solid; });
   function setGoal(b) { const old = goal; goal = b || null; if (old) skin(old); if (goal) skin(goal); draw(); }
   function setHover(b) { if (b === hover) return; const old = hover; hover = b; if (old) skin(old); if (hover) skin(hover); draw(); }
   const roomMeshes = [0, 1, 2, 3].map((f) => { const m = new THREE.Mesh(makeRooms(f), M.rooms); m.castShadow = m.receiveShadow = true; m.visible = false; root.rooms.add(m); return m; });
@@ -548,13 +612,19 @@ export function createModel(canvas, data, { small = false, onView = () => {}, re
   // ---- camera
   let w = 1, h = 1, pad = { l: 0, r: 0, t: 0, b: 0 }, tween = null;
   const dirOf = (az, tilt) => new V(Math.sin(tilt) * Math.sin(az), Math.cos(tilt), Math.sin(tilt) * Math.cos(az));
-  function frame(pts, az, tilt, margin = 1.06) {   // the closest view from this angle that shows every point in the free part of the screen
-    const ty = Math.tan((FOV * Math.PI) / 360), fw = Math.max(.2, (w - pad.l - pad.r) / w), fh = Math.max(.2, (h - pad.t - pad.b) / h), dir = dirOf(az, Math.max(.001, tilt));
+  function frame(pts, az, tilt, margin = 1.06, above = 0, beside = 0) {   // the closest view from this angle that shows every point in the free part of the screen, with so many pixels left empty at the top and on the right
+    const ty = Math.tan((FOV * Math.PI) / 360), fw = Math.max(.2, (w - pad.l - pad.r - beside) / w), fh = Math.max(.2, (h - pad.t - pad.b - above) / h), dir = dirOf(az, Math.max(.001, tilt));
     const up = new V(0, 1, 0), right = new V().crossVectors(up, dir).normalize(), top = new V().crossVectors(dir, right), c = new V(); pts.forEach((p) => c.add(p)); c.divideScalar(pts.length);
     let d = 100;
     for (let k = 0; k < 14; k++) { d = 0; for (const p of pts) { const v = p.clone().sub(c), z = v.dot(dir); d = Math.max(d, (Math.abs(v.dot(right)) * margin) / (ty * camera.aspect * fw) + z, (Math.abs(v.dot(top)) * margin) / (ty * fh) + z); }
       let a = 1e9, b = -1e9, e2 = 1e9, f2 = -1e9; for (const p of pts) { const v = p.clone().sub(c), z = d - v.dot(dir), X = v.dot(right) / z, Y = v.dot(top) / z; a = Math.min(a, X); b = Math.max(b, X); e2 = Math.min(e2, Y); f2 = Math.max(f2, Y); } c.addScaledVector(right, ((a + b) / 2) * d).addScaledVector(top, ((e2 + f2) / 2) * d); }
-    return { target: c, d, az, tilt: Math.max(.001, tilt) };
+    return { target: c.addScaledVector(top, (above / h) * ty * d).addScaledVector(right, (beside / h) * ty * d), d, az, tilt: Math.max(.001, tilt) };
+  }
+  const onGround = (v) => { const s = v.target.y / Math.cos(v.tilt); v.target.addScaledVector(dirOf(v.az, v.tilt), -s); v.d += s; return v; };      // the same picture, turning around a point on the ground: stay() would move any other point there, and the picture with it
+  // where a point (metres, height) will be on the screen once the camera stands at view v
+  function seenFrom(v, q, z) {
+    const dir = dirOf(v.az, v.tilt), right = new V().crossVectors(new V(0, 1, 0), dir).normalize(), top = new V().crossVectors(dir, right), p = new V(q[0], z, -q[1]).sub(v.target), k = h / 2 / Math.tan((FOV * Math.PI) / 360) / (v.d - p.dot(dir));
+    return [(w + pad.l - pad.r) / 2 + p.dot(right) * k, (h + pad.t - pad.b) / 2 - p.dot(top) * k];
   }
   const now = () => { const o = camera.position.clone().sub(controls.target), d = o.length(); return { target: controls.target.clone(), d, az: Math.atan2(o.x, o.z), tilt: Math.acos(Math.min(1, o.y / d)) }; };
   const place = (v) => { controls.target.copy(v.target); camera.position.copy(v.target).addScaledVector(dirOf(v.az, v.tilt), v.d); camera.lookAt(v.target); };
@@ -565,13 +635,16 @@ export function createModel(canvas, data, { small = false, onView = () => {}, re
   const views = {
     campus: () => frame(corners([[-197, -92], [187, 97]], 8), upright() ? 1.36 : .2, upright() ? .62 : .86, 1.02), top: () => frame(corners([[-197, -97], [187, 97]]), upright() ? Math.PI / 2 : 0, .001, 1.03),
     building: (b) => frame([...corners(b.p, b.height + 5), ...(points ? [new V(points[points.length - 1][0], 0, -points[points.length - 1][1])] : [])], upright() ? .9 : -.42, .95, 1.5), floor: (f) => frame(corners([[ROOMS.x0 - 1, 42], [ROOMS.x1 + 1, 57]], levelY(f)).map((v) => v.setY(levelY(f))), upright() ? 1.25 : -.16, upright() ? .5 : .66, 1.12),
-    route: () => {
+    // name: { p, z, fits(x, y) } of the destination's label. If a button would cover it, the view leaves just enough room above or beside the route
+    route: (name) => {
+      const clear = (...f) => { const v = onGround(frame(...f)); if (name) for (let n = 0; n < 160; n += 8) for (const room of n ? [[n, 0], [0, n], [n, n / 2], [n / 2, n], [n, n]] : [[0, 0]]) { const u = n ? onGround(frame(...f, ...room)) : v; if (u.d < v.d * 1.5 && name.fits(...seenFrom(u, name.p, name.z))) return u; } return v; };      // never so far away that the route gets hard to read
       // A's long west wing would shrink the short entrance walk to a few pixels.
       if (goal?.id === 'A' && Math.abs(points[0][0]) < 2 && points[0][1] < -65) {
-        return frame([...corners([[-17, -9], [20, 6]], 20), ...corners([[-12, -72], [15, -35]], 6)], .04, .84, 1.17);
+        return clear([...corners([[-17, -9], [20, 6]], 20), ...corners([[-12, -72], [15, -35]], 6)], .04, .84, 1.17);
       }
-      return frame([...points.map((q) => new V(q[0], 0, -q[1])), ...(goal ? corners(goal.p, goal.height) : [])], upright() ? 1.36 : .16, upright() ? .6 : .82, 1.16);
+      return clear([...points.map((q) => new V(q[0], 0, -q[1])), ...(goal ? corners(goal.p, goal.height) : [])], upright() ? 1.36 : .16, upright() ? .6 : .82, 1.16);
     },
+    spot: (p) => onGround(frame(corners([[p[0] - 30, p[1] - 30], [p[0] + 30, p[1] + 30]], 4), upright() ? 1.36 : .16, upright() ? .6 : .82)),      // one place from close by, when there is nowhere to walk
     leg: (a, b) => { const m = Math.atan2(b[1] - a[1], b[0] - a[0]); return frame([a, b, [(a[0] + b[0]) / 2 + 12, (a[1] + b[1]) / 2], [(a[0] + b[0]) / 2 - 12, (a[1] + b[1]) / 2]].map((q) => new V(q[0], 0, -q[1])), m - Math.PI / 2, .84, 1.45); },
   };
 

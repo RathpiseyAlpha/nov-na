@@ -166,3 +166,42 @@ def screen(so, glass, F, L, z0, row, rows, storey, storeys, C, s0=0., pw=2.25, w
                 continue
             t = thick[0] if thick else z
             run(so, F, a, b, [(-depth, z - band / 2), (0, z - band / 2), (0, t + band / 2), (-depth, t + band / 2)], C['frame'])
+
+
+def panel(so, F, s0, s1, z0, z1, col, holes=(), block=None, step=4.5, uneven=.03):
+    """A plain wall with openings in one piece of light. holes: (s0, s1, z0, z1, kind); 'lattice' fills the opening with block lattice, .1 m back,
+    'glass' and None leave it open. block: (width, height) of four by three blocks. The sides of every opening are drawn too."""
+    isl, n = so.island(), max(1, math.ceil((s1 - s0) / step))
+    S = sorted({round(v, 3) for v in (*(s0 + (s1 - s0) * i / n for i in range(n + 1)), *(h[0] for h in holes), *(h[1] for h in holes))})
+
+    def put(a, b, c, d, o, mat, c0, w=None):
+        pts, u = [F(a, c, o), F(b, c, o), F(b, d, o), F(a, d, o)], [(a, c), (b, c), (b, d), (a, d)]
+        so.face(pts, u, isl, [((x - w[0]) / block[0], (y - w[1]) / block[1]) for x, y in u] if w else u, mat, [tone(c0, q, uneven) for q in pts])
+    for a, b in zip(S, S[1:]):
+        if b - a < .002:
+            continue
+        m, z = (a + b) / 2, z0
+        for h in sorted((h for h in holes if h[0] < m < h[1]), key=lambda h: h[2]):
+            if h[2] > z + .002:
+                put(a, b, z, h[2], 0, 'plain', col)
+            z = h[3]
+        if z1 > z + .002:
+            put(a, b, z, z1, 0, 'plain', col)
+    for a, b, c, d, kind in holes:
+        if kind == 'lattice':
+            put(a, b, c, d, -.1, 'lattice', C_LATTICE, (a, c))
+        if kind:
+            for q in ([(a, c, 0), (a, c, -.1), (a, d, -.1), (a, d, 0)], [(b, c, -.1), (b, c, 0), (b, d, 0), (b, d, -.1)],
+                      [(a, d, -.1), (b, d, -.1), (b, d, 0), (a, d, 0)], [(a, c, 0), (b, c, 0), (b, c, -.1), (a, c, -.1)]):
+                so.face([F(x, y, o) for x, y, o in q], mat='small', col=col)
+
+
+C_LATTICE = lin('#efe6d2')
+
+
+def cooler(so, F, s, z, o=.12, w=.82, h=.56, d=.3, col=lin('#e6e6e2'), dark=lin('#4a4e50')):
+    """the outdoor unit of an air conditioner: a box with its dark fan grille"""
+    post(so, F, s, w, z, z + h, o, o + d, col)
+    so.face([F(s - w / 2, z + h, o + d), F(s + w / 2, z + h, o + d), F(s + w / 2, z + h, o), F(s - w / 2, z + h, o)], mat='small', col=col)
+    so.face([F(s - w / 2, z, o), F(s + w / 2, z, o), F(s + w / 2, z, o + d), F(s - w / 2, z, o + d)], mat='small', col=col)
+    rect(so, F, s - w * .36, s + w * .18, z + .06, z + h - .06, o + d + .006, dark)

@@ -53,7 +53,7 @@ const paths = makePaths(data);
 // ---- everything a person can look for
 const spots = [
   ...data.buildings.filter((b) => b.name).map((b) => ({ id: b.id, kind: b.id[0] === 'M' ? 'food' : 'building', letter: b.letter || b.id, name: b.name, km: b.km, sub: b.sub, building: b, shape: b.p })),
-  ...data.places.map((p) => ({ ...p, sub: p.note })),
+  ...data.places.map((p) => { const b = p.at && data.buildings.find((q) => q.id === p.at); return { ...p, sub: p.note, ...(b ? { building: b, shape: b.p } : {}) }; }),      // `at`: the place has a building of its own
 ];
 const LETTERS = spots.filter((s) => s.kind === 'building').sort((a, b) => a.letter.localeCompare(b.letter));
 
@@ -85,7 +85,7 @@ if (model) {
     await ground; host.dataset.models = 'ready';
   }).catch((e) => console.warn('The simple models stay:', e.message));
 }
-const eye = () => view === 'walk' || view === 'drone', phone = () => innerWidth < 768, home = () => (trip.route ? model.views.route() : model.views.campus());
+const eye = () => view === 'walk' || view === 'drone', phone = () => innerWidth < 768, home = () => (trip.route ? model.views.route(nameRoom()) : trip.here ? model.views.spot(dest.p) : model.views.campus());
 let area = { W: 1, H: 1, L: 0, B: 1, busy: [] };   // read once per layout, never while drawing
 function size() {
   const sheet = $('panel').offsetHeight; document.documentElement.style.setProperty('--sheet', sheet + 'px');
@@ -104,20 +104,26 @@ function buildPins() {
     {
     if (dest) { const b = dest.building, c = b ? b.letterAt || b.p[0] : dest.p; add(dest, `<span>${esc(nameOf(dest))}</span>`, 'pin goal', 0, [c[0], c[1]], b ? (b.height || 6) + 1.5 : 1.5); }
     const start = spots.find((s) => s.id === from);
-    for (const s of data.places) { if (dest && s.id === dest.id) continue; const wanted = open && kind === s.kind, isStart = s.id === start.id; if (!wanted && !isStart && !['gate', 'food', 'toilet', 'parking'].includes(s.kind)) continue; const o = spots.find((q) => q.id === s.id), label = s.kind === 'gate' || wanted || isStart; add(o, `<i style="--k:var(${COLORS[s.kind]})">${icon(s.kind)}</i>${label ? `<span>${esc(nameOf(o))}</span>` : ''}`, 'pin', isStart ? 1 : wanted ? 2 : s.kind === 'gate' ? 3 : 4, s.p, ['toilet', 'office'].includes(s.kind) ? 12 : 3); }
-    for (const s of spots) if (s.kind === 'food' && s.building && s !== dest) add(s, `<i style="--k:var(--food)">${icon('food')}</i>${open && kind === 'food' ? `<span>${esc(nameOf(s))}</span>` : ''}`, 'pin', 2, s.building.letterAt || s.building.p[0], 7);
+    for (const s of data.places) { if (dest && s.id === dest.id) continue; const wanted = open && kind === s.kind, isStart = s.id === start.id; if (!wanted && !isStart && !['gate', 'food', 'toilet', 'parking'].includes(s.kind)) continue; const o = spots.find((q) => q.id === s.id), label = s.kind === 'gate' || wanted || isStart; add(o, `<i style="--k:var(${COLORS[s.kind]})">${icon(s.kind)}</i>${label ? `<span>${esc(nameOf(o))}</span>` : ''}`, 'pin', isStart ? 1 : wanted ? 2 : s.kind === 'gate' ? 3 : 4, s.p, o.building ? (o.building.height || 3) + .8 : ['toilet', 'office'].includes(s.kind) ? 12 : 3); }
+    for (const s of spots) if (s.kind === 'food' && s.building && !s.at && s !== dest) add(s, `<i style="--k:var(--food)">${icon('food')}</i>${open && kind === 'food' ? `<span>${esc(nameOf(s))}</span>` : ''}`, 'pin', 2, s.building.letterAt || s.building.p[0], 7);
     if (view === 'walk') for (const s of spots) if (s.kind === 'building' && s !== dest) { add(s, `<i style="--k:var(--deep)">${esc(s.letter)}</i><span>${esc(nameOf(s))}</span>`, 'pin', 2, [0, 0], 4.5); pins.at(-1).wall = s.building.p; }      // the roof letters cannot be seen from the ground
   }
   pins.sort((a, b) => a.rank - b.rank); for (const p of pins) { p.w = p.el.offsetWidth; p.h = p.el.offsetHeight; }
 }
 const nearWall = ([x, y], w) => { let best = null, bd = 1e9, hit = false; w.forEach(([ax, ay], i) => { const [bx, by] = w[(i + 1) % w.length], L = (bx - ax) ** 2 + (by - ay) ** 2 || 1, k = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / L)), q = [ax + (bx - ax) * k, ay + (by - ay) * k], d = Math.hypot(q[0] - x, q[1] - y); if (d < bd) { bd = d; best = q; } if ((ay > y) !== (by > y) && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) hit = !hit; }); return hit ? null : best; };      // the closest point of a building; nothing when you stand under it
+const over = (b, q) => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1];
+// the label of the destination, for the view of the whole route: does it fit with its tip at this point of the screen?
+function nameRoom() {
+  const g = labels && pins.find((p) => p.goal); if (!g) return null;
+  const { W, L, B } = area; return { p: g.p, z: g.z, fits: (x, y) => { const l = Math.max(L + 8, Math.min(W - g.w - 8, x - g.w / 2)), b = [l - 6, y - g.h - 6, l + g.w + 6, y + 6]; return x > L && x < W && b[1] > 4 && b[3] < B && !area.busy.some((q) => over(b, q)); } };
+}
 function placePins(az) {
   const { W, L, B } = area, put = [...area.busy];
   const me = eye() ? model.at() : null;
   for (const p of pins) {
     let far = false; if (me) { if (p.wall) p.p = nearWall(me, p.wall); far = !p.goal && (!p.p || Math.hypot(p.p[0] - me[0], p.p[1] - me[1]) > (view === 'walk' ? 70 : 260)); if (far) { p.box = null; p.el.style.visibility = 'hidden'; continue; } }      // from the ground only what is near: walls hide the rest
     const s = model.project(p.p[0], p.p[1], p.z), can = labels && s.ok && !model.walking, y = Math.round(s.y - (p.goal ? p.h : p.h / 2)), mid = p.goal || p.room;
-    let x = 0, box = null; const fits = (left) => { x = Math.round(left); box = [x - 3, y - 3, x + p.w + 3, y + p.h + 3]; return box[2] < W - 4 && box[0] > L && box[1] > 4 && box[3] < B && !put.some((q) => box[0] < q[2] && box[2] > q[0] && box[1] < q[3] && box[3] > q[1]); };
+    let x = 0, box = null; const fits = (left) => { x = Math.round(left); box = [x - 3, y - 3, x + p.w + 3, y + p.h + 3]; return box[2] < W - 4 && box[0] > L && box[1] > 4 && box[3] < B && !put.some((q) => over(box, q)); };
     const left = s.x - (mid ? p.w / 2 : 14), kept = p.goal && s.x > L && s.x < W ? Math.max(L + 8, Math.min(W - p.w - 8, left)) : left;      // the name of the destination slides in from the edge instead of vanishing
     let ok = can && fits(kept), flip = false;
     if (!ok && can && !mid && p.w > 40) ok = flip = fits(s.x - p.w + 14);   // no room on the right: the name goes on the left
@@ -128,6 +134,7 @@ function placePins(az) {
 
 // ---- the route in words
 function makeSteps() {
+  if (trip.here) return [{ icon: 'pin', text: t.there(nameOf(dest)), end: true }];
   if (!trip.route) return [];
   const r5 = (m) => (m > 20 ? Math.round(m / 5) * 5 : Math.max(2, Math.round(m)));
   const list = paths.legs(trip.route, dest).filter((l, i, a) => l.m > 9 || i === a.length - 1 || i === 0).map((l, i) => ({ icon: i ? l.turn : 'straight', text: i && l.turn !== 'straight' ? t.turn(l.turn, l.near ? nameOf(l.near) : '', r5(l.m), l.through && nameOf(l.through)) : t.straight(r5(l.m), l.through && nameOf(l.through)), a: l.from, b: l.to }));
@@ -136,20 +143,21 @@ function makeSteps() {
 }
 function choose(o, { move = true } = {}) {
   model && model.stop(); dest = o; open = false; step = 0;
-  const start = spots.find((s) => s.id === from); trip = { route: paths.route(start.p, o), floor: null };
+  const start = spots.find((s) => s.id === from); trip = { route: o === start ? null : paths.route(start.p, o), here: o === start, floor: null };      // here: the person wants to go to where they start
   steps = makeSteps();
   if (model) {
     model.setFloor(null); model.setGoal(o.building || null); model.setRoute(trip.route ? trip.route.points : null, null);
   } else drawPlan();
   draw(); if (model && move) arrive();
 }
+const middle = () => [0, 1].map((i) => { const v = data.campus.map((q) => q[i]); return (Math.min(...v) + Math.max(...v)) / 2; });
 // a new destination, seen in the way the person is looking now
-function arrive() { const r = trip.route && trip.route.points; if (view === 'walk') { if (r) model.foot(); } else if (view === 'drone') { if (r) { let k = 1; while (k < r.length - 1 && Math.hypot(r[k][0] - r[0][0], r[k][1] - r[0][1]) < 12) k++; model.drone(r[0], r[k]); } } else if (view === 'spin') model.spin(true, dest && dest.building); else model.fly(home()); }
+function arrive() { const r = trip.route && trip.route.points; if (view === 'walk') { if (r) model.foot(); else if (trip.here) model.foot(dest.p, middle()); } else if (view === 'drone') { if (trip.here) model.drone(dest.p, middle()); else if (r) { let k = 1; while (k < r.length - 1 && Math.hypot(r[k][0] - r[0][0], r[k][1] - r[0][1]) < 12) k++; model.drone(r[0], r[k]); } } else if (view === 'spin') model.spin(true, dest && dest.building); else model.fly(home()); }
 function goStep(i) {
   model && model.stop(); step = Math.max(0, Math.min(steps.length - 1, i)); const s = steps[step];
   const mid = dest.building ? dest.building.letterAt || dest.building.p[0] : dest.p, old = steps[Math.max(0, step - 1)];
   if (model && eye()) { const a = s.a || old.b, b = s.b || mid; if (view === 'walk') model.foot(a, b); else model.drone(a, b); }
-  else if (model) { { if (view === 'spin') setView('map', false); model.wake(9); model.fly(s.a ? model.views.leg(s.a, s.b) : dest.building ? model.views.building(dest.building) : model.views.leg(steps[Math.max(0, step - 1)].a, dest.p)); } }
+  else if (model) { { if (view === 'spin') setView('map', false); model.wake(9); model.fly(trip.here ? home() : s.a ? model.views.leg(s.a, s.b) : dest.building ? model.views.building(dest.building) : model.views.leg(steps[Math.max(0, step - 1)].a, dest.p)); } }
   draw();
 }
 
@@ -170,9 +178,9 @@ function draw() {
     $('note').hidden = hit.length > 0; $('note').textContent = t.none;
   } else if (dest) {
     const r = trip.route;
-    $('time').textContent = r ? `${Math.max(1, Math.round(r.metres / 75))} ${t.min}` : '–'; $('dist').textContent = r ? `${r.metres} ${t.m}${dest.sub && lang === 'en' ? ', ' + dest.sub : ''}` : '';
+    $('time').textContent = r ? `${Math.max(1, Math.round(r.metres / 75))} ${t.min}` : trip.here ? '' : '–'; $('dist').textContent = r ? `${r.metres} ${t.m}${dest.sub && lang === 'en' ? ', ' + dest.sub : ''}` : trip.here && lang === 'en' && dest.sub || '';
     $('steps').innerHTML = steps.map((s, i) => `<li class="${i === step ? 'on' : ''}"><button type="button" data-s="${i}" ${i === step ? 'aria-current="step"' : ''}><i>${icon(s.icon)}</i><span>${esc(s.text)}</span></button></li>`).join('');
-    $('trouble').hidden = !!r; $('trouble').textContent = t.noway; $('acts').hidden = !r || !model; $('prev').disabled = step === 0; $('next').disabled = step >= steps.length - 1; $('prev').setAttribute('aria-label', t.prev); $('next').setAttribute('aria-label', t.next);
+    $('trouble').hidden = !!r || trip.here; $('trouble').textContent = t.noway; $('acts').hidden = !r || !model; $('prev').disabled = step === 0; $('next').disabled = step >= steps.length - 1; $('prev').setAttribute('aria-label', t.prev); $('next').setAttribute('aria-label', t.next);
     $('walk').innerHTML = model && model.walking ? icon('stop') + esc(t.stop) : icon('play') + esc(t.walk); $('whole').innerHTML = icon('whole') + esc(t.whole);
   }
   $('fromLabel').textContent = t.from; $('from').innerHTML = spots.filter((s) => s.kind === 'gate').map((s) => `<option value="${s.id}" ${s.id === from ? 'selected' : ''}>${esc(nameOf(s))}</option>`).join('');
@@ -185,7 +193,7 @@ function draw() {
 
 // ---- flat plan: the same route without 3D
 function planSVG(route, to) {
-  const P = (p) => p.map(([x, y]) => `${x},${-y}`).join(' '), ink = '#14262d', roofs = { red: '#d98c88', rust: '#c48d79', white: '#ffffff', terrace: '#e3bda5', steel: '#c3c9cb', blue: '#cfdfee', dark: '#8b959b', grey: '#cfcac1' }, G = data.ground;
+  const P = (p) => p.map(([x, y]) => `${x},${-y}`).join(' '), ink = '#14262d', roofs = { red: '#d98c88', rust: '#c48d79', white: '#ffffff', terrace: '#e3bda5', steel: '#c3c9cb', blue: '#cfdfee', dark: '#8b959b', grey: '#cfcac1', green: '#9fc4b1' }, G = data.ground;
   const mid = (b) => b.letterAt || [(Math.min(...b.p.map((q) => q[0])) + Math.max(...b.p.map((q) => q[0]))) / 2, (Math.min(...b.p.map((q) => q[1])) + Math.max(...b.p.map((q) => q[1]))) / 2];
   return `<svg viewBox="-205 -106 400 212" role="img" aria-label="Flat plan of the campus${to ? ' with the route to ' + esc(to.name) : ''}" font-family="Kantumruy Pro, sans-serif"><polygon points="${P(data.campus)}" fill="#e9e4da"/>${G.lawn.map((p) => `<polygon points="${P(p)}" fill="#c4d3a8"/>`).join('')}${G.lot.map((p) => `<polygon points="${P(p)}" fill="#d9d3c7"/>`).join('')}<polygon points="${P(G.pitch)}" fill="#8fb27e"/><polygon points="${P(G.basin)}" fill="#8cb3aa"/>${data.roads.map((r) => `<polyline points="${P(r.p)}" fill="none" stroke="${r.k === 'road' ? '#b9bcbc' : '#fbf6ea'}" stroke-width="${r.k === 'road' ? 5 : 2.4}"/>`).join('')}${data.trees.map(([x, y, r]) => `<circle cx="${x}" cy="${-y}" r="${r * .8}" fill="#9db67c" opacity=".55"/>`).join('')}${data.buildings.map((b) => [b.p, b.p2].filter(Boolean).map((p) => `<polygon points="${P(p)}" fill="${to && to.building === b ? '#ffb800' : roofs[b.roof]}" stroke="${ink}" stroke-width=".5"/>`).join('')).join('')}${route ? `<polyline points="${P(route.points)}" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><polyline points="${P(route.points)}" fill="none" stroke="#1f45ff" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${route.points[0][0]}" cy="${-route.points[0][1]}" r="4" fill="#1f45ff" stroke="#fff" stroke-width="1.6"/>` : ''}${data.buildings.filter((b) => b.name).map((b) => { const c = mid(b); return `<text x="${c[0]}" y="${-c[1] + 3.6}" text-anchor="middle" font-size="10" font-weight="700" fill="${ink}">${b.letter || b.id}</text>`; }).join('')}</svg>`;
 }
@@ -206,7 +214,7 @@ const setLang = (l) => { lang = l; t = T[lang]; steps = makeSteps(); if ($('tell
 $('lang').onclick = () => { setLang(lang === 'en' ? 'km' : 'en'); onLang(lang); };
 $('back').onclick = () => onBack();
 if (model) {
-  $('whole').onclick = () => { model.stop(); setView('map', false); model.wake(9); model.fly(model.views.route()); };
+  $('whole').onclick = () => { model.stop(); setView('map', false); model.wake(9); model.fly(home()); };
   $('walk').onclick = () => {
     if (model.walking) { model.stop(); return; }
     if (REDUCED) { goStep(step >= steps.length - 1 ? 0 : step + 1); return; }
@@ -245,7 +253,7 @@ function setView(v, move = true) {      // move: false when the caller moves the
   if (v === view || !model) return; const was = view, here = model.look(); model.stop(); view = v; host.dataset.view = v; hands.clear(); steer(); model.setHover(null); $('tip').hidden = true; $('map').classList.remove('on'); if (was === 'spin') model.spin(false); draw();
   clearTimeout(telling); $('tell').hidden = v === 'map' || !move; if (!$('tell').hidden) { $('tell').textContent = t.how[v][matchMedia('(pointer: coarse)').matches ? 1 : 0]; telling = setTimeout(() => { $('tell').hidden = true; }, 7000); }
   if (!move) return; const c = [here.target.x, -here.target.z], ahead = ([x, y]) => [x - Math.sin(here.az) * 10, y + Math.cos(here.az) * 10];
-  if (v === 'walk') { if (was === 'drone') { const p = model.at(); model.foot(p, ahead(p)); } else if (trip.route) model.foot(); else if (here.d < 300) model.foot(c, ahead(c)); else { const xs = data.campus.map((q) => q[0]), ys = data.campus.map((q) => q[1]); model.foot(spots.find((s) => s.id === from).p, [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2]); } }      // from close by you come down where you are looking, otherwise you start at the entrance
+  if (v === 'walk') { if (was === 'drone') { const p = model.at(); model.foot(p, ahead(p)); } else if (trip.route) model.foot(); else if (here.d < 300) model.foot(c, ahead(c)); else model.foot(spots.find((s) => s.id === from).p, middle()); }      // from close by you come down where you are looking, otherwise you start at the entrance
   else if (v === 'drone') model.drone(); else if (v === 'spin') model.spin(true, dest && dest.building); else if (was !== 'spin') model.land();
 }
 // the stick, the arrows and the keys all steer the same thing. Keys are read by their place on the keyboard, so they work with a Khmer layout too
