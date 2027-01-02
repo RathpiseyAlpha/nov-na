@@ -17,7 +17,7 @@ UNIT = dict(tile=6.4, ledge=4.0, metal=2.0, louvre=1., lattice=1., sign=1., boar
 data = json.load(open(os.path.join(HERE, '..', 'design', 'data', 'campus.json'), encoding='utf-8'))
 # heights of the simple neighbours, in metres (E now has its own detailed Blender model!)
 HIGH = dict(C=6, D=6, H=14, K=16, M=5, M2=5, x1=8, x3=4.5)
-ROOFS = dict(x2=(4., 7.3), x4=(3.3, 3.8), x5=(3.3, 3.8), x6=(3.3, 3.8), x7=(3.3, 3.8))      # roofs on posts: light gets under them
+ROOFS = dict(x2=(4., 7.3), x4=(3.3, 3.8), x5=(3.3, 3.8), x6=(3.3, 3.8), x7=(3.3, 3.8), x8=(3.3, 3.8))      # roofs on posts: light gets under them
 
 
 def pack(rects, size):
@@ -163,7 +163,8 @@ def make():
     for a in (-20, -7, 7, 20): lamp(M.BX - (M.BAY - 1.3) * math.cos(math.radians(a)), M.CY + (M.BAY - 1.3) * math.sin(math.radians(a)), M.FL - .7, 55)
     for x, y in ((112.5, 60), (112.5, 36), (112.5, 12), (128, 24), (128, 50), (162.5, 36), (157, 8), (157, 64)): lamp(x, y, 4.6, 80, .25)
     # street lamps along the paths, as on the live map: warm pools of light between the buildings
-    for x, y in [(x, 40.5) for x in range(-104, 104, 24)] + [(x, -24.5) for x in range(-150, 160, 26)] + [(x, 62) for x in range(-44, 60, 24)] + [(-118, 27), (-60, 27.5), (0, 24)]: lamp(x, y, 4.6, 70, .25)
+    for x, y in [(x, 40.5) for x in range(-104, 104, 24)] + [(x, -24.5) for x in range(-150, 160, 26)] + [(x, 62) for x in range(-44, 60, 24)] + [(-60, 27.5), (0, 24)]: lamp(x, y, 4.6, 70, .25)
+    for y in (14, 27, 40, 53, 66): lamp(-117.4, y, 3.1, 28, .25)      # under the roof of the walkway from A to J
     # ---- ground
     gm = material('ground', tex=os.path.join(F_DIR, 'ground-colours.png')); x0, y0, x1, y1 = GROUND
     def ground(name, V, F, z):

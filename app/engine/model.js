@@ -109,8 +109,8 @@ function storey(solid, glass, lit, p, f, o) {
     }
   }
 }
-function gable(solid, [x0, y0, x1, y1], h, rise, color, { over = .6, ribs = 2.4, across = false } = {}) {
-  // a low two-sided metal roof with standing seams; `across` turns the ridge to run north to south
+function gable(solid, [x0, y0, x1, y1], h, rise, color, { over = .6, ribs = 2.4, across = false, under = false } = {}) {
+  // a low two-sided metal roof with standing seams; `across` turns the ridge to run north to south; `under` adds the side seen by people who walk below
   const flip = across ? ([x, y, z]) => [-z, y, -x] : (q) => q;
   let [a0, b0, a1, b1] = across ? [y0, x0, y1, x1] : [x0, y0, x1, y1];
   a0 -= over; a1 += over; b0 -= over; b1 += over;
@@ -118,6 +118,7 @@ function gable(solid, [x0, y0, x1, y1], h, rise, color, { over = .6, ribs = 2.4,
   const Q = (...v) => { const pts = across ? v.slice(0, 4).map(([a, b, y]) => [b, y, -a]).reverse() : v.slice(0, 4).map(([a, b, y]) => [a, y, -b]); solid.quad(...pts, v[4], v[5]); };
   Q([a0, b0, h], [a1, b0, h], [a1, m, h + rise], [a0, m, h + rise], color);
   Q([a0, m, h + rise], [a1, m, h + rise], [a1, b1, h], [a0, b1, h], color, [.96, .96, .96, .96]);
+  if (under) { const k = .05, s = [.78, .78, .7, .7]; Q([a0, m, h + rise - k], [a1, m, h + rise - k], [a1, b0, h - k], [a0, b0, h - k], C.steel, s); Q([a0, b1, h - k], [a1, b1, h - k], [a1, m, h + rise - k], [a0, m, h + rise - k], C.steel, s); }
   const T = (a, s) => { const p = [[a, b0, h], [a, b1, h], [a, m, h + rise]].map(([u, v, y]) => (across ? [v, y, -u] : [u, y, -v])); solid.tri(...((s > 0) !== across ? p : p.reverse()), C.trim); };
   T(a1, 1); T(a0, -1);
   Q([a0, b0, h - .3], [a1, b0, h - .3], [a1, b0, h], [a0, b0, h], C.trim); Q([a1, b1, h - .3], [a0, b1, h - .3], [a0, b1, h], [a1, b1, h], C.trim);
@@ -223,7 +224,7 @@ function makeBuilding(b) {
     if (food) { m.solid.prism(inset(p, 2.2), 0, 1.1, C.wall); m.glass.prism(inset(p, 2.4), 1.1, h - .2, C.glass, { top: false }); m.lit.prism(inset(p, 2.36), 1.2, h - .5, col('#ffd9a0'), { top: false }); }
     const across = d > w, n = Math.max(2, Math.round((across ? d : w) / 5));
     for (let i = 0; i <= n; i++) for (const s of [0, 1]) { const t = i / n, x = across ? bb[0] + .4 + s * (w - .8) : bb[0] + .3 + t * (w - .6), y = across ? bb[1] + .3 + t * (d - .6) : bb[1] + .4 + s * (d - .8); m.solid.box(x, y, 0, h, .28, .28, 0, C.trim); }
-    gable(m.solid, bb, h, food ? 1.6 : .7, roofColor, { over: .5, ribs: food ? 2 : 3, across });
+    gable(m.solid, bb, h, food ? 1.6 : .7, roofColor, { over: b.over ?? .5, ribs: food ? 2 : 3, across, under: !food });
     if (food) letterAt = [(bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2, h + 1.8]; b.height = h + 1.6;
   } else if (b.style === 'shed') {
     const m = part(); m.solid.prism(p, 0, levelY(b.floors), C.wall); gable(m.solid, bb, levelY(b.floors), 1.1, roofColor, { over: .4 }); b.height = levelY(b.floors) + 1;

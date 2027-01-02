@@ -85,6 +85,7 @@ B = [
     dict(id="x5", name="", style="roof", floors=1, roof="white", p=box(-175, 21.5, -133, 27.6)),                       # HAND: shed by D
     dict(id="x6", name="", style="roof", floors=1, roof="white", p=box(-77, -12.6, -29.5, -7)),                        # HAND: car shade
     dict(id="x7", name="", style="roof", floors=1, roof="grey", p=box(-60, 84.5, 3, 95)),                              # HAND: motorcycle shed
+    dict(id="x8", name="", style="roof", floors=1, roof="dark", over=.1, p=box(-119.4, 6.6, -115.4, 71)),                       # HAND: roofed walkway from A past E and H to J, marked by someone who knows the campus; both ends show in the picture, its height is ASSUMED
 ]
 
 ground = {
@@ -121,7 +122,7 @@ for i, w in way.items():
 roads += [{"k": "road", "p": [[-191.5, -96], [-191.5, 95]]},                                       # HAND: west road
           {"k": "footway", "p": [[-5.6, -30], [-5.6, -68.5]]}, {"k": "footway", "p": [[5.6, -30], [5.6, -68.5]]},   # HAND: front path
           {"k": "footway", "p": [[0, -4], [0, -27]]}, {"k": "footway", "p": [[66, 63], [66, 45], [70, 40.6]]},
-          {"k": "footway", "p": [[-118, 27], [-118, 40]]}, {"k": "footway", "p": [[-118, 27], [0, 28]]},          # master plan: garden path
+          {"k": "footway", "p": [[-117.4, 7.4], [-117.4, 27], [-118, 27], [-118, 40]]}, {"k": "footway", "p": [[-118, 27], [0, 28]]},          # master plan: garden path
           {"k": "road", "p": [[-191.5, 95], [156, 95.8]][:1] + [[-184, 95]]}]
 roads = [r for r in roads if len(r["p"]) > 1]
 
@@ -297,7 +298,8 @@ city_trees = [t for t in plant(cmask, 1040 / cw, 6, 3.2, 2600, to_city, .6) if n
 
 # ground floors people walk through: the entrance hall of A is open from the forecourt to the covered way to B (HAND, from ground photos)
 halls = [dict(id="A", p=[[-3.5, -9.8], [33, -9.8], [33, 10.2], [-3.5, 10.2]]),
-         dict(p=[[-61, 78.7], [62, 78.7], [62, 86.8], [-61, 86.8]]), dict(p=[[-61, 62.5], [-54.2, 62.5], [-54.2, 79], [-61, 79]])]       # and the paved lane north and west of I
+         dict(p=[[-61, 78.7], [62, 78.7], [62, 86.8], [-61, 86.8]]), dict(p=[[-61, 62.5], [-54.2, 62.5], [-54.2, 79], [-61, 79]]),       # and the paved lane north and west of I
+         dict(p=box(-119.4, 6.6, -115.4, 71))]       # and the roofed walkway from A to E and J
 out = dict(credit="© OpenStreetMap contributors", measured="Esri World Imagery, 4 April 2026", campus=campus, buildings=B, open=halls, ground=ground, bays=bays,
            baysNS=bays_ns, roads=roads, places=places, trees=trees, city=around, streets=streets, cityTrees=city_trees)
 json.dump(out, open(sys.argv[4], "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
