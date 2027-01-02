@@ -2,6 +2,7 @@
 
 Measured: plan from the satellite picture of 4 April 2026 with the lean of the roofs taken out; heights from two photos (the entrance front and the
 south-west corner), solved together. The front block is 16 bays of 4.5 m, the louvred bar is made of boxes 2.25 m wide.
+The garden side of the front block: one ground photo ITC posted on 31 January 2022, seen from the covered way, with the camera worked out by the same solver.
 ASSUMED marks what no source shows.
 """
 import math
@@ -21,7 +22,87 @@ SOF, ROOF = 11.85, 12.45                   # front block: ceiling under the roof
 B1, B2 = 8.05, 8.48                        # beam between its two glazed floors
 
 C = {k: lin(v) for k, v in dict(wall='#e9ebec', white='#f4f5f5', gable='#d9dddd', frame='#ece7da', slat='#e6d6b8', sash='#d4d8d8', red='#d68781', faded='#d99d95', seam='#6e2f2c', tile='#a58d78', ground='#d8dcdc', pink='#d8b8a4',
-     floor='#d9cfbe', dark='#3a3836', louv='#c9c8bf', soffit='#e2e2dd', grille='#4a4e50', board='#7a1f1a', ac='#e6e6e2', steel='#c9cfd2', blue='#2256a8', coping='#dcdad2', deck='#e0d8cc', joint='#aeb3b2').items()}
+     floor='#d9cfbe', dark='#3a3836', louv='#c9c8bf', soffit='#e2e2dd', grille='#4a4e50', board='#7a1f1a', ac='#e6e6e2', steel='#c9cfd2', blue='#2256a8', coping='#dcdad2', deck='#e0d8cc', joint='#aeb3b2', cream='#eadfce', pipe='#d9d4c8', door='#3d3f3a', hand='#c4473c').items()}
+
+
+def garden(so, glass):
+    """The north side of the front block. Six closed bays in the east, like the closed bays of the front. Then two bays with an open gallery on the
+    first floor and block lattice over it. The gallery goes on under the louvred bar."""
+    B, x = Face((FX1, BY), (FX0, BY)), lambda s: FX1 - s
+    G0, G1, L = 6 * BAY, 8 * BAY, B.L                                 # the gallery bays; the bar starts at G1
+    CE = B1                                                           # ceiling of the gallery
+    # closed bays: narrow windows on both sides of every bay line, small upright openings under the roof
+    for i in range(6):
+        for a, b in ((i * BAY + .22, i * BAY + 1.04), ((i + 1) * BAY - 1.04, (i + 1) * BAY - .22)):
+            for z0, z1, bars in ((FL1 + .05, 7.95, (5.38, 6.22, 7.08)), (8.4, 9.95, (9.17,)), (10.3, 11.75, (11.02,))):
+                window(so, glass, B, a, b, z0, z1, C['white'], across=bars, w=.06)
+        for r in range(4):
+            for c in range(4 - r % 2):
+                s, z = i * BAY + 1.6 + c * .42 + (r % 2) * .21, 11.42 - r * .35
+                rect(so, B, s - .055, s + .055, z, z + .32, .012, C['grille'])
+        cooler(so, B, i * BAY + 1.53, 4.78, .1, .85, .78, .34)         # seen in the sixth bay, ASSUMED in the others
+    panel(so, B, 0, G0, UNDER, ROOF - .4, C['white'])
+    # gallery bays: lattice from the floor of the second storey to the roof, a round vent in both upper corners of a bay
+    H = [(i * BAY + .32, (i + 1) * BAY - .32, B2 + .04, 11.8, 'lattice') for i in (6, 7)]
+    panel(so, B, G0, G1, B2, ROOF - .4, C['white'], H, (.76, .57))
+    for a, b, *_ in H:
+        for s in (a + .27, b - .27):
+            rect(so, B, s - .27, s + .27, 11.26, 11.8, .0, C['white'])
+            for r, o, c in ((.22, .012, 'pipe'), (.16, .02, 'grille')):
+                so.face([B(s + r * math.cos(t), 11.53 + r * math.sin(t), o) for t in (math.pi * k / 6 for k in range(12))], mat='small', col=C[c])
+    run(so, B, 0, G1, [(0, ROOF - .4), (.42, ROOF - .34), (.42, ROOF), (-.35, ROOF), (-.35, ROOF - .1)], C['white'])
+    # the first slab along the whole side, the beam over the gallery
+    run(so, B, 0, L, [(-.1, UNDER), (.02, UNDER), (.02, FL1), (0, FL1)], C['white'])
+    run(so, B, G0, G1, [(-.3, CE), (-.3, B2 - .06), (.05, B2 - .06), (.05, B2), (-.02, B2)], C['white'])
+    run(so, B, G1, L, [(-.02, CE), (.02, CE), (.02, B2), (YE - BY, B2)], C['white'])      # under the bar; the height of its edge is ASSUMED
+    for s, q in ((G1, [(0, ROOF - .4), (0, ROOF), (.42, ROOF), (.42, ROOF - .34)]), (0, [(0, ROOF - .4), (.42, ROOF - .34), (.42, ROOF), (0, ROOF)]),
+                 (G1, [(-.3, CE), (.02, CE), (.02, B2), (-.3, B2)]), (G0, [(-.3, CE), (-.3, B2), (0, B2), (0, CE)])):      # ends of these bands
+        so.face([B(s, z, o) for o, z in q], mat='small', col=C['white'])
+    # inside: floor, ceiling, back walls. How deep it goes is ASSUMED, but for the two cross walls with their dark doors
+    deep, lobby = -2.0, x(G1) - 2 * BAY                               # the bar: two bays deep to a hall, then a corridor 3.2 m wide
+    for a, b, y, e in ((x(G0), x(G1), deep, BY - .3), (x(G1), lobby, deep, BY), (lobby, FX0, YN, BY)):
+        strip(so, [(b, y, FL1), (a, y, FL1)], [(b, BY, FL1), (a, BY, FL1)], C['floor'])
+        strip(so, [(b, e, CE), (a, e, CE)], [(b, y, CE), (a, y, CE)], C['soffit'])
+        W = Face((a, y), (b, y))
+        sheet(so, W, 0, W.L, FL1, CE, 0, C['cream'])
+        n = round(W.L / BAY)
+        for i in range(n):
+            s = (i + .5) * W.L / n
+            if y == deep:
+                window(so, glass, W, s - 1.5, s + 1.5, FL1, FL1 + 2.6, C['white'], up=3, across=(FL1 + 2.1,), kind='hall')
+            else:
+                window(so, glass, W, s - 1.9, s + .7, FL1 + .95, FL1 + 2.6, C['white'], up=3, w=.05)
+                rect(so, W, s + .9, s + 1.8, FL1, FL1 + 2.2, .03, C['door'])
+    for X, y, d0, d1, h in ((x(G0) - .15, deep, 7.75, 5.3, 2.2), (x(G1) - .15, deep, 6.4, 3.6, 3.05)):
+        W = Face((X, BY - .3), (X, y))                                # the face we see looks west
+        sheet(so, W, 0, W.L, FL1, CE, 0, C['cream'])
+        pane(glass, W, BY - .3 - d0, BY - .3 - d1, FL1, FL1 + h, .02, 'hall')
+        frame(so, W, BY - .3 - d0, BY - .3 - d1, FL1, FL1 + h, .05, .07, C['door'], [BY - .3 - (d0 + d1) / 2])
+    for X, y0, y1 in ((x(G1) + .15, deep, BY - .3), (lobby, deep, YN), (FX0 + .03, YN, BY)):       # and the sides that look east
+        W = Face((X, y0), (X, y1))
+        sheet(so, W, 0, W.L, FL1, CE, 0, C['cream'])
+    wall(so, Path([(FX0, BY), (FX0, YN)]), UNDER, B2, C['gable'])
+    strip(so, [(FX0, YN, B2), (XE, YN, B2)], [(FX0, BY, B2), (XE, BY, B2)], C['white'])
+    for W in (Face((XE + .01, YE - .24), (XE + .01, YE)), Face((X1 - .01, YE), (X1 - .01, YE - .24))):      # the ends of the louvred wall over it
+        sheet(so, W, 0, .24, B2, TOP - .1, 0, C['frame'])
+    # posts: a slim one in front of every bay line from the ground to the roof, and the thick columns of the gallery behind it
+    for i in range(9):
+        post(so, B, max(i * BAY, .15), .24, BASE, ROOF - .4, .02, .24, C['white'], 4)
+    for i in range(6, 17):
+        s = min(i * BAY, L - .25) + (.25 if i == 8 else .18 if i == 6 else 0)
+        w = .7 if i == 8 else .44
+        X = x(s)
+        block(so, X - w / 2, BY - .6, X + w / 2, BY - .02, FL1, B2 - .06 if i < 9 else CE, C['white'], top=False)
+        # the rail from this column to the next: flat white bars, two wires and a red handrail
+        if i < 16 and i != 9:                                         # the covered way to Building B joins in the tenth bay
+            a, b = s + w / 2, min((i + 1) * BAY, L - .25) + (.25 if i == 7 else 0) - (.35 if i == 7 else .22)
+            bands = [(FL1 + .06, FL1 + .13, .05, 'white'), (FL1 + .24, FL1 + .33, .05, 'white'), (FL1 + .55, FL1 + .565, .015, 'grille'), (FL1 + .7, FL1 + .715, .015, 'grille'), (FL1 + .88, FL1 + .97, .08, 'hand')]
+            for z0, z1, d, c in bands:
+                bar(so, B(a, (z0 + z1) / 2, -.12), B(b, (z0 + z1) / 2, -.12), d, z1 - z0, C[c], ends=False, parts=3 if d > .02 else 1)
+            n = round((b - a) / 1.15)
+            for k in range(1, n):
+                q = B(a + (b - a) * k / n, 0, -.12)
+                bar(so, (*q[:2], FL1), (*q[:2], FL1 + .88), .09, .05, C['white'], up=(1, 0, 0), ends=False)
 
 
 def build():
@@ -36,12 +117,12 @@ def build():
     s1 = X1 - tall.a[0]
     screen(so, glass, tall, s1, Z0, ROW, 3, ST, 3, C, windows=lambda k: (5.625, 6.75), only=ROOF, reset=False)
     screen(so, glass, NW, NW.L, Z0, ROW, 3, ST, 3, C, windows=win, reset=False)
-    screen(so, glass, NE, NE.L, Z0, ROW, 3, ST, 3, C, windows=win, reset=False)
+    screen(so, glass, NE, NE.L, Z0, ROW, 3, ST, 3, C, windows=win, only=B2 - .05, reset=False)      # its first floor is an open gallery, see garden()
     top = Z0 + 3 * ST
     for F, a, b in ((S, 0, L), (NW, 0, NW.L), (NE, 0, NE.L)):
         run(so, F, a, b, [(-.24, top + .06), (.04, top + .06), (.04, TOP - .08), (-.35, TOP - .08)], C['frame'])
         run(so, F, a, b, [(0, TOP - .08), (.14, TOP - .08), (.14, TOP + .04), (-.4, TOP + .04)], C['red'], uneven=.02)
-    for F, a, b in ((S, 0, front), (NW, 0, NW.L), (NE, 0, NE.L)):  # edge of the first slab
+    for F, a, b in ((S, 0, front), (NW, 0, NW.L)):                 # edge of the first slab
         run(so, F, a, b, [(-1.6, UNDER), (.02, UNDER), (.02, Z0 - .07), (-.3, Z0 - .07)], C['white'])
     # west end: large panels with fine joints; the north corner is cut out
     W = Path([(X0 + 3, YN), (X0 + 3, 2.9), (X0, 2.9), (X0, YS)])
@@ -55,7 +136,7 @@ def build():
     wall(so, Path([(X1, YS), (X1, YE)]), ROOF - .1, TOP, C['white'], step=3)
     E = Face((X1, YS), (X1, YE))
     rect(so, E, .5, 1.5, ROOF + .15, ROOF + 2.2, .03, C['red'])
-    wall(so, Path([(XE, YE), (XE, YN)]), UNDER, TOP, C['gable'])
+    wall(so, Path([(XE, YE), (XE, YN)]), B2, TOP, C['gable'])
     # roof: red sheets, falling a little to the north (ASSUMED), dark joints where the building parts meet
     def roof(x0, x1, y0, y1, z0, z1, c):
         n = 1 if x1 - x0 < 6 else math.ceil((x1 - x0) / 4.5)
@@ -193,19 +274,11 @@ def build():
         P = [X1 + (FX1 - .35 - X1) * i / 8 for i in range(9)]
         A, B = [(x, y0, ROOF - .1) for x in P], [(x, y1, ridge) for x in P]
         strip(so, A if y0 < y1 else A[::-1], B if y0 < y1 else B[::-1], C['faded'], 'metal', .08)
-    # west, east and north walls of the block. ASSUMED: the north side repeats the block lattice that shows through the glass
+    # west and east walls of the block, and its garden side
     wall(so, Path([(FX0, YS), (FX0, FY + .3)]), UNDER, ROOF, C['white'])
     wall(so, Path([(FX1, FY + .3), (FX1, BY)]), UNDER, ROOF + .05, C['white'])
-    B = Face((FX1, BY), (X1, BY))
-    sheet(so, B, 0, B.L, UNDER, ROOF, 0, C['white'])
-    run(so, B, 0, B.L, [(0, ROOF - .4), (.4, ROOF - .3), (.4, ROOF), (-.35, ROOF), (-.35, ROOF - .1)], C['white'])
-    for i in range(8):
-        a, b = i * BAY + .2, (i + 1) * BAY - .2
-        post(so, B, i * BAY + (.15 if i == 0 else 0), .26, UNDER, ROOF - .3, 0, .3, C['white'])
-        for z in (FL1, B2):
-            window(so, glass, B, a, b, z + .85, z + 2.45, C['white'], up=3, w=.06)
-            sheet(so, B, a, b, z + 2.6, z + 3.2, .03, C['frame'], 'lattice', (.8, .7), (a, z + 2.6))
-    wall(so, Path([(X1, BY), (X1, YE)]), UNDER, ROOF, C['white'])
+    garden(so, glass)
+    wall(so, Path([(X1, BY), (X1, YE)]), B2, ROOF, C['white'])
     # metal slats beside the entrance windows and the notice boards in the open hall, from the entrance study
     blend.extra(so, 'main-entrance/entrance.blend', 'Louvers')
     # the name over the entrance. The plaque with the seal and gold letters stands in front of it (../main-entrance)
@@ -214,4 +287,5 @@ def build():
     sheet(so, P, 0, P.L, 4.62, 5.86, .06, (1, 1, 1), 'sign', (P.L, 1.24), (0, 4.62), step=99, uneven=0)
     run(so, P, 0, P.L, [(.05, 5.86), (-.05, 5.86)], C['board'])
     lamps = [(FX0 + BAY * (i + .5), y, UNDER - .35, 40) for i in range(1, N, 2) for y in (-6.6, 2.6)] + [(X0 + 2.6, -1, 3.6, 40)] + [(x, YN - .8, 3.7, 22) for x in range(-138, -30, 14)] + [(FX0 + BAY * (i + .5), -5.8, z, 45) for i in range(1, 10, 2) for z in (7.4, 11.2)]
+    lamps += [(x, y, B1 - .3, 28) for x, y in ((16.5, 5.5), (12., 5.5), (7.5, 5.5), (3., 5.5), (-6., 8.), (-13., 8.), (-20., 8.))]      # the gallery
     return so, glass, dict(lamps=lamps, letter=TOP + .9, size=2048)

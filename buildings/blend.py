@@ -99,13 +99,13 @@ def load(file, lit):
 
 
 def extra(so, file, section):
-    """adds the boxes of one section of a Blender file to a building as small parts; the sides towards the wall and the ends of slats are left out"""
+    """adds the boxes of one section of a Blender file to a building as small parts; of slats the side towards the wall and the ends are left out"""
     known = set(bpy.data.objects)
     with bpy.data.libraries.load(os.path.join(HERE, '..', file)) as (a, b): b.objects = [o for o in a.objects if o.startswith(section + ' ')]
     for o in [o for o in bpy.data.objects if o not in known and o.type == 'MESH' and o.name.startswith(section + ' ')]:
         me = o.data; col = tuple(me.materials[0].diffuse_color[:3]); slat = o.name.split('.')[0].endswith('slat')
         for f in me.polygons:
             n = f.normal
-            if n.y > .5 or slat and abs(n.x) > .5: continue
+            if slat and (n.y > .5 or abs(n.x) > .5): continue
             q = [me.vertices[i].co.copy() for i in f.vertices]; c = sum(q, Vector()) / 4
             so.face([tuple(p) for p in q], mat='small', col=col); so.faces[-1]['at'] = [tuple(p.lerp(c, .4) + n * .004) for p in q]; so.faces[-1]['n'] = tuple(n)

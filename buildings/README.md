@@ -36,20 +36,20 @@ The `export.py` scripts in `../building-b` and `../building-j` write models with
 
 | Building | Measured |
 | --- | --- |
-| A | Long bar 158.5 x 12.7 m (15.1 m deep in the east), roof edge 16.6 m. Entrance front 72 m, 16 bays of 4.5 m, roof edge 12.45 m. Ground floor and three floors, two over the entrance |
+| A | Long bar 158.5 x 12.7 m (15.1 m deep in the east), roof edge 16.6 m. Entrance front 72 m, 16 bays of 4.5 m, roof edge 12.45 m. Ground floor and three floors, two over the entrance. Garden side: six closed bays from x = 18.8 to the east, two gallery bays to the west of it |
 | G | Hall 53.9 x 36.6 m, 11 bays of 4.83 m, floor 5.5 m above the ground. Side roofs 15.5 m, middle roof 17.6 m |
-| I | 112.0 x 12.4 m, wall 25.3 m, roof houses 27.3 m. Ground floor and five floors of 3.9 m, boxes 2.2 m wide with a plain strip around them |
+| I | 112.0 x 12.4 m, wall 25.3 m, roof houses 27.3 m. Ground floor and five floors of 3.9 m. South: boxes 2.2 m wide with a plain strip around them. North: a ledge of 0.6 m on every floor, posts every 8.8 m, two lattices with windows under them between two posts, a plain wall with lattice at the three stairs |
 
-Plan: satellite picture (Esri World Imagery, 4 April 2026) with the lean of the roofs taken out. Heights: ground photos and one aerial photo, solved together with the satellite picture by [`measure/solver.py`](measure/README.md), which gives a 95 % range for every size. A: about 0.3 m in the entrance front; the roof of the long bar in the west may be up to 1 m lower than drawn. G: about 0.3 m for the floors and walls, 0.5 m for the roofs, 0.7 m for its length and depth. I: 0.1 m for a floor, 0.7 m for the top of the wall and about 0.9 m for where the windows start. One taped length on G would make its scale sure. The photos were only looked at and measured. None of them is in this repository.
+Plan: satellite picture (Esri World Imagery, 4 April 2026) with the lean of the roofs taken out. Heights: ground photos and one aerial photo, solved together with the satellite picture by [`measure/solver.py`](measure/README.md), which gives a 95 % range for every size. A: about 0.3 m in the entrance front; the roof of the long bar in the west may be up to 1 m lower than drawn. G: about 0.3 m for the floors and walls, 0.5 m for the roofs, 0.7 m for its length and depth. I: 0.1 m for a floor, 0.7 m for the top of the wall and about 0.9 m for where the windows start. The garden side of A and the north side of I each come from one ground photo that ITC posted (31 January 2022 and 31 December 2026). The solver worked out the two cameras from sizes that were already known. The readings then miss by about 0.1 m on A and 0.16 m on I. Along I a post may be 0.6 m off in the east and 1 m in the west, where the photo looks almost along the wall. One taped length on G would make its scale sure. The photos were only looked at and measured. None of them is in this repository.
 
 ## What is assumed
 
 No source shows these parts, so they are guesses until someone sends a photo:
 
-- A: the garden side of the entrance block, the slope of the red roof, the rooms behind the open hall.
+- A: the slope of the red roof and the rooms behind the open hall. On the garden side: how far the gallery on the first floor goes on under the long bar (the photo shows its first two metres), what lies behind it, and the three bays at the east end, which repeat the ones in the photo.
 - G, road side (south): the order of the parts is right (doors in bays 3, 6 and 9, tall openings with slats, canopy, name board, two flights to a landing and one wide flight to the road, a shallow pool on both sides). Their sizes are made by eye to fit the measured bays, floor and roof. Only the width of the canopy, about 16 m, could be read from the satellite picture. The red plate over the middle door stays blank until a photo shows its text. Six small trees that stood in the stairs are left out: the big crowns hide where the trunks are.
 - G: the lower stair flights in the north, the rooms on the open ground floor.
-- I: the north side (it repeats the south side) and the windows of the three stair houses.
+- I, north side: the windows of the ground floor (a fence hides them in the photo), how deep the way in under the middle stair is, and the air conditioners on the upper floors in the east (outside the photo). The open window wings in the photo are drawn closed. East end: three of the five barred windows.
 
 The app no longer uses `app/places/itc/f/ground-*.webp`: the shared picture in `ground/` took their place. The surfaces of all six buildings are in `app/places/itc/surfaces/`.
 

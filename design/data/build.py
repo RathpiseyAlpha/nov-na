@@ -79,7 +79,7 @@ B = [
     dict(id="M2", letter="M", name="East canteen", km="អាហារដ្ឋាន", style="roof", floors=1, roof="white",
          p=[[118, 80.5], [151, 80.5], [149, 94.5], [118, 95.5]]),                                                      # HAND
     dict(id="x1", name="", style="shed", floors=2, roof="dark", p=fp(1071432016)),
-    dict(id="x2", name="", style="bridge", floors=1, roof="white", p=box(-.3, 8.8, 5.4, 43.3)),
+    dict(id="x2", name="", style="bridge", floors=1, roof="white", p=box(-.3, 9.6, 5.4, 43.3)),
     dict(id="x3", name="", style="shed", floors=1, roof="white", p=fp(1280966710)),
     dict(id="x4", name="", style="roof", floors=1, roof="white", p=box(-181, 91.6, -120, 95.6)),                       # HAND: shed behind C
     dict(id="x5", name="", style="roof", floors=1, roof="white", p=box(-175, 21.5, -133, 27.6)),                       # HAND: shed by D
