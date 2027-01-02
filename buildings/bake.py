@@ -164,6 +164,7 @@ def make():
     for x, y in ((112.5, 60), (112.5, 36), (112.5, 12), (128, 24), (128, 50), (162.5, 36), (157, 8), (157, 64)): lamp(x, y, 4.6, 80, .25)
     # street lamps along the paths, as on the live map: warm pools of light between the buildings
     for x, y in [(x, 40.5) for x in range(-104, 104, 24)] + [(x, -24.5) for x in range(-150, 160, 26)] + [(x, 62) for x in range(-44, 60, 24)] + [(-60, 27.5), (0, 24)]: lamp(x, y, 4.6, 70, .25)
+    for x, y in ((-17.8, 27.5), (-17.8, 33.5), (-104.4, 27.1), (-100.4, 31.2)): lamp(x, y, 2.05, 22, .2)      # the cafés
     for y in (14, 27, 40, 53, 66): lamp(-117.4, y, 3.1, 28, .25)      # under the roof of the walkway from A to J
     # ---- ground
     gm = material('ground', tex=os.path.join(F_DIR, 'ground-colours.png')); x0, y0, x1, y1 = GROUND
@@ -182,6 +183,11 @@ def make():
         z, h = ROOFS.get(b['id'], (0, HIGH.get(b['id'])))
         if h:
             for n, p in enumerate([b['p']] + ([b['p2']] if 'p2' in b else [])): prism(f"near {b['id']}{n}", p, z, h, '#f1eee8')
+        if b['style'] in ('natur', 'pavilion'):      # the two cafés: walls, a roof that reaches over them, and the umbrellas
+            (x0, y0), (x1, y1) = b['p'][0], b['p'][2]; box = lambda a, c, d, e: [[a, c], [d, c], [d, e], [a, e]]
+            if b['style'] == 'natur': prism('near natur walls', box(x0 + 1, y0 + 1, x1 - 3.2, y1 - 1), 0, 2.6, '#8d8378'); prism('near natur roof', b['p'], 2.6, 3.3, '#8e3431')
+            else: prism('near pavilion', b['p'], 0, 3.7, '#a9bdac'); prism('near pavilion canopy', box(x0, y0 - 2.2, x1 + 2.2, y1), 2.3, 2.45, '#bfc6c8')
+            for n, (x, y) in enumerate(b.get('umbrellas', [])): prism(f'near umbrella {n}', [[x + 1.2 * math.cos(k * math.pi / 4), y + 1.2 * math.sin(k * math.pi / 4)] for k in range(8)], 2.1, 2.3, '#9fb0d2')
     # ---- trees, cars and motorcycles where the campus map puts them
     leaf = material('leaf', lin('#718a52')); rng = np.random.default_rng(11); base = {}
     import bmesh

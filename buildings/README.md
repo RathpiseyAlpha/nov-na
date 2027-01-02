@@ -53,6 +53,15 @@ No source shows these parts, so they are guesses until someone sends a photo:
 
 The app no longer uses `app/places/itc/f/ground-*.webp`: the shared picture in `ground/` took their place. The surfaces of all six buildings are in `app/places/itc/surfaces/`.
 
+## The two cafés and the roofed walkway
+
+They are small, so `app/engine/model.js` draws them (`natur`, `pavilion` and `roof`); they have no light pictures of their own. `bake.py` only knows their shadows and lamps. In `campus.json` they are `x9`, `x10` and `x8`; `at` ties the café's entry to its building.
+
+- Natur Café: two photos ITC posted. The camera was found from the panels of Building B behind it (2.03 x 1.22 m, 24 readings, 1 to 3 px off). Roof about 12.4 m long from south to north, its edge 2.6 to 3.4 m high. The panels repeat every 6.1 m, so the place along B was chosen with the second photo and a reel that shows the umbrellas from the covered way; it may be one step of 6.1 m off. Assumed: how far it goes west (9.5 m), the back, the number of umbrellas.
+- Hometown Café: a reel ITC posted in August 2026. Walls about 5.8 m on the terrace side, green band 2.7 to 3.7 m high, canopy edge 2.2 m high and 2.2 m out, terrace 2.7 m deep. The size rests on the height of the camera (1.5 m), so it may be 10 % off. Its place was marked on the satellite picture by someone who knows the campus. Assumed: that the terrace faces south, the length to the north (7.4 m), the north and west walls. No photo shows a name board, so there is none.
+- Roofed walkway from A past E and H to J: marked by someone who knows the campus; both ends show in the satellite picture, 4 m wide. Assumed: its height (3.3 m), the posts, the slope of the roof.
+- The garden path was a straight line from an old plan, and both cafés stand on it. It now passes in front of them. Where exactly it runs is assumed.
+
 ## Walking under and between the buildings
 
 `open` in `campus.json` lists where people can walk although the outlines or the plain ground say otherwise: the open entrance hall of A (seen in the ground photos: you look straight through it to the covered way to B) and the paved lane north and west of I. The route finder (`app/engine/path.js`) reads it. After changing an outline, compare the routes to every place: a gap that becomes narrower can send people the long way round.

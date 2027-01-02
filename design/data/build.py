@@ -3,7 +3,7 @@
 Usage: python build.py <campus osm json> <city osm json> <folder with campus.png and city.png> <out.json> [check.png]
 
 Grid: metres, x east, y north, turned 7 degrees so Building A is level.
-The garden, paths, trees and door at the main entrance of ITC were corrected afterwards in campus.json (see ../../main-entrance): a new run must add them again.
+The garden, paths, trees and door at the main entrance of ITC were corrected afterwards in campus.json (see ../../main-entrance): a new run must add them again. So were eleven tree trunks that stood in the walkway x8, in the cafés x9 and x10 or on the path to them.
 Footprints, paths and streets: OpenStreetMap contributors (ODbL). Hand corrections (marked HAND) were read from the
 satellite picture of 4 April 2026 and from the institute's 2022 master plan. Trees are detected from the same picture.
 """
@@ -86,6 +86,8 @@ B = [
     dict(id="x6", name="", style="roof", floors=1, roof="white", p=box(-77, -12.6, -29.5, -7)),                        # HAND: car shade
     dict(id="x7", name="", style="roof", floors=1, roof="grey", p=box(-60, 84.5, 3, 95)),                              # HAND: motorcycle shed
     dict(id="x8", name="", style="roof", floors=1, roof="dark", over=.1, p=box(-119.4, 6.6, -115.4, 71)),                       # HAND: roofed walkway from A past E and H to J, marked by someone who knows the campus; both ends show in the picture, its height is ASSUMED
+    dict(id="x9", name="", style="natur", floors=1, roof="red", p=box(-26.5, 24.2, -17, 36.6), umbrellas=[[-9.7, 31.3], [-11.6, 33.9], [-13, 25.6], [-9.3, 25.9], [-10.6, 36.7], [-13.9, 36.4]], sign=[-17.25, 30.9, 3.0, ["NATUR", "Café"]]),      # HAND: Natur Café, measured in two photos (buildings/README.md); how far it goes west is ASSUMED
+    dict(id="x10", name="", style="pavilion", floors=1, roof="green", p=box(-107.2, 28.6, -101.4, 36)),      # HAND: Hometown Café, measured in a reel (buildings/README.md); which way it faces is ASSUMED
 ]
 
 ground = {
@@ -122,7 +124,8 @@ for i, w in way.items():
 roads += [{"k": "road", "p": [[-191.5, -96], [-191.5, 95]]},                                       # HAND: west road
           {"k": "footway", "p": [[-5.6, -30], [-5.6, -68.5]]}, {"k": "footway", "p": [[5.6, -30], [5.6, -68.5]]},   # HAND: front path
           {"k": "footway", "p": [[0, -4], [0, -27]]}, {"k": "footway", "p": [[66, 63], [66, 45], [70, 40.6]]},
-          {"k": "footway", "p": [[-117.4, 7.4], [-117.4, 27], [-118, 27], [-118, 40]]}, {"k": "footway", "p": [[-118, 27], [0, 28]]},          # master plan: garden path
+          {"k": "footway", "p": [[-117.4, 7.4], [-117.4, 27], [-118, 27], [-118, 40]]}, {"k": "footway", "p": [[-118, 27], [-111, 24.4], [-97, 24.4], [-90, 27.2], [-32, 27.6], [-28.5, 22.3], [-7, 22.3], [-5, 28.3]]},          # master plan: garden path, straight there; led past the fronts of the two cafés, which stand on that line
+          {"k": "footway", "p": [[0, 28], [-5, 28.3], [-14.2, 29.1]]},          # photo: tiles from the covered way to Natur Café
           {"k": "road", "p": [[-191.5, 95], [156, 95.8]][:1] + [[-184, 95]]}]
 roads = [r for r in roads if len(r["p"]) > 1]
 
@@ -130,8 +133,8 @@ places = [
     dict(id="east", kind="gate", name="East entrance", km="ច្រកចូលខាងកើត", p=[184, -27.1]),
     dict(id="main", kind="gate", name="Main entrance", note="On foot only", km="ច្រកចូលចំពីមុខ", p=[0, -67.5]),
     dict(id="west", kind="gate", name="South-west entrance", km="ច្រកចូលខាងត្បូង", p=[-191.5, -94]),
-    dict(id="cafe", kind="food", name="Natur Café", km="ហាងកាហ្វេ Natur", p=[-24, 27]),
-    dict(id="hometown", kind="food", name="Hometown Café", note="In front of Building E", km="ហាងកាហ្វេ Hometown", p=[-103, 30]),   # HAND: the café with the green roof in a reel ITC posted on 27 August 2026. Place marked on the satellite picture by someone who knows the campus: the middle of a circle 15 m wide. Trees hide the roof
+    dict(id="cafe", kind="food", name="Natur Café", km="ហាងកាហ្វេ Natur", p=[-21.8, 30.4], at="x9", door=[-15.4, 31]),
+    dict(id="hometown", kind="food", name="Hometown Café", note="In front of Building E", km="ហាងកាហ្វេ Hometown", p=[-103, 30], at="x10", door=[-104.4, 26.4]),   # HAND: the café with the green roof in a reel ITC posted on 27 August 2026. Place marked on the satellite picture by someone who knows the campus: the middle of a circle 15 m wide. Trees hide the roof
     dict(id="lakg", kind="food", name="Lak-G", km="Lak-G", p=[122.9, 68]),
     dict(id="wcA", kind="toilet", name="Toilets, Building A", km="បង្គន់ អគារ A", p=[-88.3, 5.9]),
     dict(id="wcB", kind="toilet", name="Toilets, Building B", km="បង្គន់ អគារ B", p=[-4.5, 45.8]),

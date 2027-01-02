@@ -53,7 +53,7 @@ const paths = makePaths(data);
 // ---- everything a person can look for
 const spots = [
   ...data.buildings.filter((b) => b.name).map((b) => ({ id: b.id, kind: b.id[0] === 'M' ? 'food' : 'building', letter: b.letter || b.id, name: b.name, km: b.km, sub: b.sub, building: b, shape: b.p })),
-  ...data.places.map((p) => ({ ...p, sub: p.note })),
+  ...data.places.map((p) => { const b = p.at && data.buildings.find((q) => q.id === p.at); return { ...p, sub: p.note, ...(b ? { building: b, shape: b.p } : {}) }; }),      // `at`: the place has a building of its own
 ];
 const LETTERS = spots.filter((s) => s.kind === 'building').sort((a, b) => a.letter.localeCompare(b.letter));
 
@@ -104,8 +104,8 @@ function buildPins() {
     {
     if (dest) { const b = dest.building, c = b ? b.letterAt || b.p[0] : dest.p; add(dest, `<span>${esc(nameOf(dest))}</span>`, 'pin goal', 0, [c[0], c[1]], b ? (b.height || 6) + 1.5 : 1.5); }
     const start = spots.find((s) => s.id === from);
-    for (const s of data.places) { if (dest && s.id === dest.id) continue; const wanted = open && kind === s.kind, isStart = s.id === start.id; if (!wanted && !isStart && !['gate', 'food', 'toilet', 'parking'].includes(s.kind)) continue; const o = spots.find((q) => q.id === s.id), label = s.kind === 'gate' || wanted || isStart; add(o, `<i style="--k:var(${COLORS[s.kind]})">${icon(s.kind)}</i>${label ? `<span>${esc(nameOf(o))}</span>` : ''}`, 'pin', isStart ? 1 : wanted ? 2 : s.kind === 'gate' ? 3 : 4, s.p, ['toilet', 'office'].includes(s.kind) ? 12 : 3); }
-    for (const s of spots) if (s.kind === 'food' && s.building && s !== dest) add(s, `<i style="--k:var(--food)">${icon('food')}</i>${open && kind === 'food' ? `<span>${esc(nameOf(s))}</span>` : ''}`, 'pin', 2, s.building.letterAt || s.building.p[0], 7);
+    for (const s of data.places) { if (dest && s.id === dest.id) continue; const wanted = open && kind === s.kind, isStart = s.id === start.id; if (!wanted && !isStart && !['gate', 'food', 'toilet', 'parking'].includes(s.kind)) continue; const o = spots.find((q) => q.id === s.id), label = s.kind === 'gate' || wanted || isStart; add(o, `<i style="--k:var(${COLORS[s.kind]})">${icon(s.kind)}</i>${label ? `<span>${esc(nameOf(o))}</span>` : ''}`, 'pin', isStart ? 1 : wanted ? 2 : s.kind === 'gate' ? 3 : 4, s.p, o.building ? (o.building.height || 3) + .8 : ['toilet', 'office'].includes(s.kind) ? 12 : 3); }
+    for (const s of spots) if (s.kind === 'food' && s.building && !s.at && s !== dest) add(s, `<i style="--k:var(--food)">${icon('food')}</i>${open && kind === 'food' ? `<span>${esc(nameOf(s))}</span>` : ''}`, 'pin', 2, s.building.letterAt || s.building.p[0], 7);
     if (view === 'walk') for (const s of spots) if (s.kind === 'building' && s !== dest) { add(s, `<i style="--k:var(--deep)">${esc(s.letter)}</i><span>${esc(nameOf(s))}</span>`, 'pin', 2, [0, 0], 4.5); pins.at(-1).wall = s.building.p; }      // the roof letters cannot be seen from the ground
   }
   pins.sort((a, b) => a.rank - b.rank); for (const p of pins) { p.w = p.el.offsetWidth; p.h = p.el.offsetHeight; }
@@ -193,7 +193,7 @@ function draw() {
 
 // ---- flat plan: the same route without 3D
 function planSVG(route, to) {
-  const P = (p) => p.map(([x, y]) => `${x},${-y}`).join(' '), ink = '#14262d', roofs = { red: '#d98c88', rust: '#c48d79', white: '#ffffff', terrace: '#e3bda5', steel: '#c3c9cb', blue: '#cfdfee', dark: '#8b959b', grey: '#cfcac1' }, G = data.ground;
+  const P = (p) => p.map(([x, y]) => `${x},${-y}`).join(' '), ink = '#14262d', roofs = { red: '#d98c88', rust: '#c48d79', white: '#ffffff', terrace: '#e3bda5', steel: '#c3c9cb', blue: '#cfdfee', dark: '#8b959b', grey: '#cfcac1', green: '#9fc4b1' }, G = data.ground;
   const mid = (b) => b.letterAt || [(Math.min(...b.p.map((q) => q[0])) + Math.max(...b.p.map((q) => q[0]))) / 2, (Math.min(...b.p.map((q) => q[1])) + Math.max(...b.p.map((q) => q[1]))) / 2];
   return `<svg viewBox="-205 -106 400 212" role="img" aria-label="Flat plan of the campus${to ? ' with the route to ' + esc(to.name) : ''}" font-family="Kantumruy Pro, sans-serif"><polygon points="${P(data.campus)}" fill="#e9e4da"/>${G.lawn.map((p) => `<polygon points="${P(p)}" fill="#c4d3a8"/>`).join('')}${G.lot.map((p) => `<polygon points="${P(p)}" fill="#d9d3c7"/>`).join('')}<polygon points="${P(G.pitch)}" fill="#8fb27e"/><polygon points="${P(G.basin)}" fill="#8cb3aa"/>${data.roads.map((r) => `<polyline points="${P(r.p)}" fill="none" stroke="${r.k === 'road' ? '#b9bcbc' : '#fbf6ea'}" stroke-width="${r.k === 'road' ? 5 : 2.4}"/>`).join('')}${data.trees.map(([x, y, r]) => `<circle cx="${x}" cy="${-y}" r="${r * .8}" fill="#9db67c" opacity=".55"/>`).join('')}${data.buildings.map((b) => [b.p, b.p2].filter(Boolean).map((p) => `<polygon points="${P(p)}" fill="${to && to.building === b ? '#ffb800' : roofs[b.roof]}" stroke="${ink}" stroke-width=".5"/>`).join('')).join('')}${route ? `<polyline points="${P(route.points)}" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><polyline points="${P(route.points)}" fill="none" stroke="#1f45ff" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${route.points[0][0]}" cy="${-route.points[0][1]}" r="4" fill="#1f45ff" stroke="#fff" stroke-width="1.6"/>` : ''}${data.buildings.filter((b) => b.name).map((b) => { const c = mid(b); return `<text x="${c[0]}" y="${-c[1] + 3.6}" text-anchor="middle" font-size="10" font-weight="700" fill="${ink}">${b.letter || b.id}</text>`; }).join('')}</svg>`;
 }
