@@ -28,7 +28,7 @@ The Main Conference Hall (G), Building A and Building I in the detail of [Buildi
     for n in day evening: $B -b ../building-f/building-f.blend -P f_scene.py -- $W $n, then building-f's bake.py (light), denoise.py, export.py and lightpics.py on $W/f-$n.blend
     python ../app/tools/build_places.py
 
-`lightpics.py` and `export.py` write into `../app/places/itc/`. One picture of ground light covers all six together. Calculate `ground` again when the shape of any of them changes, also when Building F changes. In B and J the parts run into each other, so `blend.py` gives every small part a free place next to each corner where its light is measured; without it the slats come out black. `light ... b-small` calculates only the small parts (under a minute).
+`lightpics.py` and `export.py` write into `../app/places/itc/`. One picture of ground light covers all six together. Calculate `ground` again when the shape of any of them changes, also when Building F changes. In B and J the parts run into each other, so `blend.py` gives every small part a free place next to each corner where its light is measured; without it the slats come out black. `light ... b-small` calculates only the small parts (under a minute). The latest light of A, I and the ground was made on a computer without a graphics card, so with fewer samples: 128 for day, and for evening 256 for A and I and 128 for the ground. `denoise.py` takes out the extra grain. B, E, F, G and J keep their earlier light, which was made before the cafés and the roofed walkway were added.
 
 The `export.py` scripts in `../building-b` and `../building-j` write models without calculated light; the app does not use those files.
 
