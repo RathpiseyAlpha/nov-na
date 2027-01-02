@@ -130,7 +130,7 @@ places = [
     dict(id="main", kind="gate", name="Main entrance", note="On foot only", km="ច្រកចូលចំពីមុខ", p=[0, -67.5]),
     dict(id="west", kind="gate", name="South-west entrance", km="ច្រកចូលខាងត្បូង", p=[-191.5, -94]),
     dict(id="cafe", kind="food", name="Natur Café", km="ហាងកាហ្វេ Natur", p=[-24, 27]),
-    dict(id="hometown", kind="food", name="Hometown Café", note="In front of Building E", km="ហាងកាហ្វេ Hometown", p=[-69, 36]),   # HAND: the café with the green roof in a reel ITC posted on 27 August 2026. In front of E beside the path from A to E and J, as told by someone who knows the campus; the reel shows it at open grass, which is only at the east end of E. Trees hide the roof: good to some 8 m
+    dict(id="hometown", kind="food", name="Hometown Café", note="In front of Building E", km="ហាងកាហ្វេ Hometown", p=[-103, 30]),   # HAND: the café with the green roof in a reel ITC posted on 27 August 2026. Place marked on the satellite picture by someone who knows the campus: the middle of a circle 15 m wide. Trees hide the roof
     dict(id="lakg", kind="food", name="Lak-G", km="Lak-G", p=[122.9, 68]),
     dict(id="wcA", kind="toilet", name="Toilets, Building A", km="បង្គន់ អគារ A", p=[-88.3, 5.9]),
     dict(id="wcB", kind="toilet", name="Toilets, Building B", km="បង្គន់ អគារ B", p=[-4.5, 45.8]),
